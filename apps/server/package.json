@@ -11,15 +11,18 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@cosmjs/stargate": "^0.39.0",
     "@noble/curves": "^1.9.1",
     "@noble/hashes": "^1.8.0",
+    "@qorechain/evm": "^0.14.0",
     "@qorechain/qoresign": "^0.2.0",
     "@qorechain/sdk": "^0.14.0",
     "cors": "^2.8.6",
     "cosmjs-types": "^0.11.0",
     "express": "^5.1.0",
     "express-rate-limit": "^7.5.1",
-    "tsx": "^4.19.0"
+    "tsx": "^4.19.0",
+    "viem": "^2.58.8"
   },
   "devDependencies": {
     "@types/cors": "^2.8.19",

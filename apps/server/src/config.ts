@@ -4,7 +4,22 @@ export interface Config {
   corsOrigins: string[];
   chainId: string;
   rest: string;
+  rpc: string;
+  evmRpc: string;
+  evmChainId: number;
   act2: Act2Config;
+  act3: Act3Config;
+}
+
+export interface Act3Config {
+  /** Verifier account (classic key + PQC recovery code); records survivors. All three set = recording on. */
+  verifierPrivateKey?: string;
+  verifierRecoveryCode?: string;
+  registry?: string;
+  windowBlocks: number;
+  windowTxs: number;
+  /** Optional JSON file of verified survivors. */
+  survivorsFile?: string;
 }
 
 export interface Act2Config {
@@ -36,6 +51,12 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     throw new Error("ACT2_DEMO_PRIVATE_KEY must be 0x followed by 64 hex characters");
   }
   const gasLimit = Number(env("ACT2_GAS_LIMIT", source) ?? 200_000);
+  const verifierPrivateKey = env("VERIFIER_PRIVATE_KEY", source);
+  if (verifierPrivateKey && !PRIVATE_KEY_RE.test(verifierPrivateKey)) {
+    throw new Error("VERIFIER_PRIVATE_KEY must be 0x followed by 64 hex characters");
+  }
+  const registry = env("SURVIVOR_REGISTRY_ADDRESS", source);
+  if (registry && !/^0x[0-9a-fA-F]{40}$/.test(registry)) throw new Error("SURVIVOR_REGISTRY_ADDRESS must be a 0x address");
   return {
     port: Number(env("PORT", source) ?? 8787),
     corsOrigins: (env("CORS_ORIGINS", source) ?? "http://localhost:5173")
@@ -44,6 +65,17 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
       .filter(Boolean),
     chainId: env("QORE_CHAIN_ID", source) ?? "qorechain-diana",
     rest: (env("QORE_REST_URL", source) ?? "https://api-testnet.qore.host").replace(/\/+$/, ""),
+    rpc: env("QORE_RPC_URL", source) ?? "https://rpc-testnet.qore.host",
+    evmRpc: env("QORE_EVM_RPC_URL", source) ?? "https://evm-testnet.qore.host",
+    evmChainId: Number(env("QORE_EVM_CHAIN_ID", source) ?? 9800),
+    act3: {
+      verifierPrivateKey,
+      verifierRecoveryCode: env("VERIFIER_PQC_RECOVERY_CODE", source),
+      registry,
+      windowBlocks: Number(env("VERIFIER_WINDOW_BLOCKS", source) ?? 600),
+      windowTxs: Number(env("VERIFIER_WINDOW_TXS", source) ?? 5),
+      survivorsFile: env("SURVIVORS_FILE", source),
+    },
     act2: {
       demoPrivateKey,
       attackerAddress: env("ACT2_ATTACKER_ADDRESS", source),

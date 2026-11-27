@@ -2,13 +2,25 @@ import express, { type Express, type NextFunction, type Request, type Response }
 import cors from "cors";
 import { rateLimit } from "express-rate-limit";
 import { Act2Error, type Act2Service } from "./act2/service.js";
+import { Act3Error, type Act3Service } from "./act3/service.js";
 
 export interface AppDeps {
   corsOrigins?: string[];
   act2?: Act2Service;
   /** Max Act 2 attacks per visitor per minute. */
   act2PerMinute?: number;
+  act3?: Act3Service;
+  act3PerMinute?: number;
 }
+
+const ACT3_STATUS: Record<Act3Error["code"], number> = {
+  "bad-request": 400,
+  "session-expired": 410,
+  "session-used": 409,
+  "tx-not-found": 404,
+  "unknown-survivor": 404,
+  "network-unavailable": 502,
+};
 
 const ACT2_STATUS: Record<Act2Error["code"], number> = {
   "not-configured": 503,
@@ -60,6 +72,32 @@ export function createApp(deps: AppDeps = {}): Express {
       next(e);
     }
   });
+
+  /* ---------- Act 3 ---------- */
+
+  const act3Limit = rateLimit({
+    windowMs: 60_000,
+    limit: deps.act3PerMinute ?? 30,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    handler: (_req, res) => res.status(429).json({ error: "rate-limited", message: "too many requests — wait a minute" }),
+  });
+
+  const act3 = (fn: (s: Act3Service, req: Request) => unknown) => async (req: Request, res: Response, next: NextFunction) => {
+    if (!deps.act3) return res.status(503).json({ error: "not-configured", message: "Act 3 is not set up on this server" });
+    try {
+      res.json(await fn(deps.act3, req));
+    } catch (e) {
+      if (e instanceof Act3Error) return res.status(ACT3_STATUS[e.code]).json({ error: e.code, message: e.message });
+      next(e);
+    }
+  };
+
+  app.post("/api/sessions", act3Limit, act3((s) => s.createSession()));
+  app.post("/api/act3/verify", act3Limit, act3((s, req) => s.verify(req.body?.sessionId, req.body?.txHash)));
+  app.get("/api/act3/survivor/:txHash", act3((s, req) => s.survivor(String(req.params.txHash))));
+  app.post("/api/act3/survivor/:txHash/retry", act3Limit, act3((s, req) => s.retry(String(req.params.txHash))));
+  app.get("/api/survivors", act3((s) => s.survivors()));
 
   // No stack traces to visitors.
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
