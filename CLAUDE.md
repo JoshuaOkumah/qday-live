@@ -75,7 +75,7 @@ Submission also needs: public GitHub repo, MIT licence, README, featured/cover i
 
 **Already on-chain (from Joshua's earlier work)**
 
-- Deployer / demo account candidate: `qor1akrult2udv80u6qmtr6wr5e0w74nchl6qh5q4h` (has a registered ML-DSA-87 key). Ask Joshua before using it for Act 2.
+- Deployer account: `qor1akrult2udv80u6qmtr6wr5e0w74nchl6qh5q4h` (has a registered ML-DSA-87 key). **Not** used for Act 2 (see section 14).
 - Example hybrid tx (MsgOpenEVMWindow, `hybrid_mode: required`, verified): `9DD781F95686D29EB378DD03863507C7485534FBCDC5EB3BC18115474DE13280`.
 
 **Prior code you may reuse:** `https://github.com/JoshuaOkumah/tracerun` (an earlier, abandoned Snake entry). Useful pieces: `apps/web/src/lib/wallet.ts` (QoreX connect, MsgSend via cosmjs-types, error classification), `apps/web/src/lib/api.ts` (retry on tx-not-found for ~45 s), `apps/server/src/chain.ts` (ChainAdapter around qoresign), `apps/server/src/app.ts` patterns (Express 5, cors allow-list, express-rate-limit, sessions with nonces), `contracts/` (Hardhat 3 + viem, verifier-only registry, tests). Copy and adapt; do not copy anything Snake-related.
@@ -243,3 +243,10 @@ Colour always matches meaning: lime is never used for an attack; orange is never
 - Commit after each working step with a clear message.
 - Ask before: deploying, spending test QOR, deleting files, adding big dependencies, or changing the design system.
 - Never print, log or commit private keys or recovery codes. If Joshua pastes one, tell him to regenerate it.
+
+## 14. Decisions (27 Nov)
+
+- **Repo:** `https://github.com/JoshuaOkumah/qday-live` (public). Local working copy lives at `C:\dev\qday-live`, **not** in OneDrive (OneDrive locks `node_modules` and would upload `.env` secrets).
+- **Hosting:** web on **Vercel**, server on **Render**.
+- **EVM window:** the server reopens it **by itself, only right before recording** a survivor (never on a timer), so it spends test QOR only when needed. If reopening or recording fails, Act 3 still succeeds and says "not yet recorded" with a retry.
+- **Act 2 demo account:** a **fresh, throwaway** account, not the deployer. Funded from the faucet; its ML-DSA-87 key registered once via the hardhat template's window script. Its classic key lives only in `apps/server/.env` (and Render's env settings). Joshua creates it; ask before any step that spends its QOR.
