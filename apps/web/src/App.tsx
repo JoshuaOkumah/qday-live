@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { StoryProvider } from "./components/Dialogue.js";
 import { ActNav, GameFrame, Pill, type ActId } from "./components/ui.js";
 import { Act1 } from "./screens/Act1.js";
 import { Act2 } from "./screens/Act2.js";
 import { Intro } from "./screens/Intro.js";
 import { NotBuiltYet } from "./screens/NotBuiltYet.js";
+import { pingHealth } from "./lib/api.js";
 
 const META: Record<ActId, JSX.Element | undefined> = {
   intro: undefined,
@@ -30,6 +31,11 @@ const META: Record<ActId, JSX.Element | undefined> = {
 
 export function App(): JSX.Element {
   const [screen, setScreen] = useState<ActId>("intro");
+
+  // Free hosts sleep: start waking the server while the visitor reads Act 1.
+  useEffect(() => {
+    void pingHealth();
+  }, []);
 
   return (
     <StoryProvider>

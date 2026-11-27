@@ -1,0 +1,30 @@
+# Render Blueprint for the Q-Day Live API (apps/server).
+# Secrets are NOT here: Render asks for every `sync: false` value when the
+# blueprint is created, and keeps them only in its environment settings.
+services:
+  - type: web
+    name: qday-live-api
+    runtime: node
+    plan: free
+    buildCommand: npm ci --workspace apps/server --include-workspace-root=false
+    startCommand: npm start --workspace apps/server
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: QORE_CHAIN_ID
+        value: qorechain-diana
+      - key: QORE_REST_URL
+        value: https://api-testnet.qore.host
+      # The Vercel URL(s), comma-separated, e.g. https://qday-live.vercel.app
+      - key: CORS_ORIGINS
+        sync: false
+      # Act 2 throwaway demo account (classic key) and the receive-only attacker address.
+      - key: ACT2_DEMO_PRIVATE_KEY
+        sync: false
+      - key: ACT2_ATTACKER_ADDRESS
+        sync: false
+      # Render's disk is wiped on restart; the web app falls back to docs/onchain-evidence.md.
+      - key: ACT2_CACHE_FILE
+        value: /tmp/act2-latest.json
