@@ -102,3 +102,101 @@ export async function act2Latest(): Promise<Act2Run | null> {
     return null;
   }
 }
+
+/* ---------- Act 3 (shapes mirror apps/server/src/act3) ---------- */
+
+export interface Act3Session {
+  sessionId: string;
+  nonce: string;
+  memo: string;
+  expiresAt: string;
+}
+
+export interface Act3Check {
+  id: "included" | "pq-present" | "pq-verified" | "tier" | "memo" | "self-send";
+  label: string;
+  pass: boolean;
+  detail: string;
+}
+
+export type RecordingStatus = "not-configured" | "pending" | "recording" | "recorded" | "failed";
+
+export interface Survivor {
+  txHash: string;
+  qorAddress: string;
+  evmAddress: string;
+  height: string;
+  verifiedAt: string;
+  recording: {
+    status: RecordingStatus;
+    evmTxHash?: string;
+    windowTxHash?: string;
+    alreadyRecorded?: boolean;
+    error?: string;
+    updatedAt: string;
+  };
+}
+
+export interface Act3Verify {
+  protected: boolean;
+  checks: Act3Check[];
+  tx: {
+    txHash: string;
+    height: string;
+    code: number;
+    memo: string;
+    signer: string | null;
+    tier: string;
+    pqLayer: { present: boolean; verified: boolean | null; count: number; reason: string | null };
+  };
+  txUrl: string;
+  survivor: Survivor | null;
+  registry: string | null;
+}
+
+export class Act3ApiError extends Error {
+  constructor(
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+async function act3Request<T>(path: string, body?: unknown): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${BASE}${path}`, {
+      method: body === undefined ? "GET" : "POST",
+      headers: body === undefined ? undefined : { "content-type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(60_000),
+    });
+  } catch {
+    throw new Act3ApiError("server-unreachable", "our server didn't answer (it may be waking up)");
+  }
+  const json = (await res.json().catch(() => ({}))) as any;
+  if (!res.ok) throw new Act3ApiError(json?.error ?? "internal", json?.message ?? `HTTP ${res.status}`);
+  return json as T;
+}
+
+export const createAct3Session = () => act3Request<Act3Session>("/api/sessions", {});
+
+/** Verify; a just-broadcast tx may take a few seconds to be readable, so "tx-not-found" is retried for ~45 s. */
+export async function verifyAct3(sessionId: string, txHash: string): Promise<Act3Verify> {
+  const deadline = Date.now() + 45_000;
+  for (;;) {
+    try {
+      return await act3Request<Act3Verify>("/api/act3/verify", { sessionId, txHash });
+    } catch (e) {
+      if (e instanceof Act3ApiError && e.code === "tx-not-found" && Date.now() < deadline) {
+        await new Promise((r) => setTimeout(r, 2500));
+        continue;
+      }
+      throw e;
+    }
+  }
+}
+
+export const getSurvivor = (txHash: string) => act3Request<Survivor>(`/api/act3/survivor/${txHash}`);
+export const retrySurvivor = (txHash: string) => act3Request<Survivor>(`/api/act3/survivor/${txHash}/retry`, {});

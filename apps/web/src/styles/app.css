@@ -337,3 +337,83 @@
     height: auto;
   }
 }
+
+/* ---------- Act 3 ---------- */
+.act3 h1 {
+  margin-bottom: var(--space-2);
+}
+@media (min-width: 720px) {
+  .act3 .slot--safe .slot__art {
+    --art: 80px;
+  }
+}
+.issue-title {
+  margin: 0;
+  font-family: var(--font-pixel);
+  text-transform: lowercase;
+  font-size: 20px;
+  color: var(--text);
+}
+/* The one round "survived" badge (pills and this are the only round shapes). */
+.survived {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  justify-self: start;
+  margin: 0;
+  padding: 8px 18px 8px 10px;
+  border-radius: 999px;
+  background: var(--lime);
+  color: var(--bg);
+  font-family: var(--font-pixel);
+  font-size: 20px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .survived {
+    animation: badge-drop 380ms steps(6) both;
+  }
+}
+.install-links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.install-links a {
+  text-decoration: none;
+}
+.checks {
+  list-style: none;
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+.checks li {
+  display: grid;
+  grid-template-columns: 1.5em 1fr;
+  gap: 2px var(--space-2);
+  padding: 6px var(--space-2);
+  background: var(--bg);
+  border-left: 3px solid var(--slot-outer);
+}
+.checks li.check--pass {
+  border-left-color: var(--lime);
+}
+.check__mark {
+  font-family: var(--font-mono);
+}
+.check--pass .check__mark {
+  color: var(--lime);
+}
+.check--fail .check__mark {
+  color: var(--muted);
+}
+.check__detail {
+  grid-column: 2;
+  color: var(--muted);
+  font-size: 12px;
+}
