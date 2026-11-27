@@ -4,6 +4,8 @@ import { createAct2Service } from "./act2/service.js";
 import { notConfiguredRecorder, qoreChainRecorder } from "./act3/recorder.js";
 import { createAct3Service } from "./act3/service.js";
 import { memorySessions } from "./act3/sessions.js";
+import { survivorStats } from "./act3/stats.js";
+import { classicKeyFromPrivate } from "./act2/attacker.js";
 import { jsonSurvivorStore } from "./act3/store.js";
 import { loadConfig } from "./config.js";
 import { dianaClient } from "./diana.js";
@@ -37,7 +39,13 @@ const act3 = createAct3Service({
   rest: config.rest,
 });
 
-createApp({ corsOrigins: config.corsOrigins, act2, act3 }).listen(config.port, () => {
+// Our own test account (the Act 2 demo account) is left out of the wallet count.
+const ownTestAccounts = config.act2.demoPrivateKey ? [classicKeyFromPrivate(config.act2.demoPrivateKey).address] : [];
+const stats = registry
+  ? survivorStats({ evmRpc: config.evmRpc, evmChainId: config.evmChainId, registry, fromBlock: config.act3.registryFromBlock, exclude: ownTestAccounts })
+  : undefined;
+
+createApp({ corsOrigins: config.corsOrigins, act2, act3, stats }).listen(config.port, () => {
   console.log(`qday-live server listening on http://localhost:${config.port}`);
   console.log(`act 2: ${config.act2.demoPrivateKey && config.act2.attackerAddress ? "configured" : "NOT configured (set ACT2_* in .env)"}`);
   console.log(`act 3 recording: ${recorder.configured ? `on (registry ${registry})` : "off (set VERIFIER_* and SURVIVOR_REGISTRY_ADDRESS)"}`);

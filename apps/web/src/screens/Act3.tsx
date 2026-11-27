@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { getQorexNative } from "@qorechain/qorex-types";
 import { Dialogue } from "../components/Dialogue.js";
+import { SurvivorCount } from "../components/SurvivorCount.js";
 import { PixelIcon } from "../components/PixelIcon.js";
 import { Button, EvidenceBox, ItemSlot, Panel, Pill, PixelSpinner, type PillTone } from "../components/ui.js";
 import {
@@ -441,6 +442,7 @@ function RecordPanel({ survivor, registry, onRetry }: { survivor: Survivor; regi
           </Button>
         </>
       )}
+      {r.status === "recorded" && <SurvivorCount refreshKey={1} />}
       <p className="muted evidence-foot">
         Your protection doesn&rsquo;t depend on this record: the proof is your transaction above. The record is a public
         list on Diana&rsquo;s EVM lane, which is classic-only.

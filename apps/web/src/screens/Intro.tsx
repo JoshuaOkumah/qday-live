@@ -1,4 +1,5 @@
 import { PixelIcon } from "../components/PixelIcon.js";
+import { SurvivorCount } from "../components/SurvivorCount.js";
 import { Button, ItemSlot, Pill } from "../components/ui.js";
 import { useFocusOnMount } from "../lib/focus.js";
 
@@ -31,6 +32,7 @@ export function Intro({ onStart }: { onStart: () => void }) {
         <p className="muted intro__note">
           Act 1 runs in your browser. Acts 2 and 3 use QoreChain&rsquo;s real testnet.
         </p>
+        <SurvivorCount />
       </div>
     </main>
   );

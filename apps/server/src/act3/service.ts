@@ -167,16 +167,6 @@ export function createAct3Service(deps: Act3Deps) {
       return store.get(e.txHash)!;
     },
 
-    survivors() {
-      const all = store.all().sort((a, b) => b.verifiedAt.localeCompare(a.verifiedAt));
-      return {
-        count: all.length,
-        recorded: all.filter((e) => e.recording.status === "recorded").length,
-        registry: recorder.contract ?? null,
-        recent: all.slice(0, 10).map((e) => ({ qorAddress: e.qorAddress, txHash: e.txHash, verifiedAt: e.verifiedAt, recording: e.recording.status })),
-      };
-    },
-
     /** For tests: wait for queued recordings. */
     idle: () => queue,
   };

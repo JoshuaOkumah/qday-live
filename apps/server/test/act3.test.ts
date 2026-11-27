@@ -186,7 +186,8 @@ test("HTTP: session, verify, survivor status and list", async () => {
     store: jsonSurvivorStore(),
     rest: "https://api-testnet.qore.host",
   });
-  const server = createApp({ act3 }).listen(0);
+  const stats = { get: async () => ({ registry: "0xaa", records: 3, wallets: 1, excludedWallets: 1, scannedToBlock: "1", checkedAt: "x" }) };
+  const server = createApp({ act3, stats }).listen(0);
   try {
     const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     const post = (p: string, body?: unknown) =>
@@ -205,11 +206,21 @@ test("HTTP: session, verify, survivor status and list", async () => {
     const st = (await (await fetch(`${url}/api/act3/survivor/${HASH}`)).json()) as { recording: { status: string } };
     assert.equal(st.recording.status, "recorded");
 
-    const list = (await (await fetch(`${url}/api/survivors`)).json()) as { count: number; recorded: number };
-    assert.deepEqual([list.count, list.recorded], [1, 1]);
+    const list = (await (await fetch(`${url}/api/survivors`)).json()) as { records: number; wallets: number };
+    assert.deepEqual([list.records, list.wallets], [3, 1]);
 
     const gone = await post("/api/act3/verify", { sessionId: "nope", txHash: HASH });
     assert.equal(gone.status, 410);
+  } finally {
+    server.close();
+  }
+});
+
+test("HTTP: no stats source means a clear 503, never a made-up count", async () => {
+  const server = createApp().listen(0);
+  try {
+    const res = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/survivors`);
+    assert.equal(res.status, 503);
   } finally {
     server.close();
   }

@@ -200,3 +200,25 @@ export async function verifyAct3(sessionId: string, txHash: string): Promise<Act
 
 export const getSurvivor = (txHash: string) => act3Request<Survivor>(`/api/act3/survivor/${txHash}`);
 export const retrySurvivor = (txHash: string) => act3Request<Survivor>(`/api/act3/survivor/${txHash}/retry`, {});
+
+/* ---------- Survivors counter (read from the chain by the server) ---------- */
+
+export interface SurvivorStats {
+  registry: string;
+  records: number;
+  wallets: number;
+  excludedWallets: number;
+  scannedToBlock: string;
+  checkedAt: string;
+}
+
+/** Null when unavailable: the counter is then simply not shown, never guessed. */
+export async function getSurvivorStats(): Promise<SurvivorStats | null> {
+  try {
+    const res = await fetch(`${BASE}/api/survivors`, { signal: AbortSignal.timeout(60_000) });
+    if (!res.ok) return null;
+    return (await res.json()) as SurvivorStats;
+  } catch {
+    return null;
+  }
+}

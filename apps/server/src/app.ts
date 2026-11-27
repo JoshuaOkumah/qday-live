@@ -3,6 +3,7 @@ import cors from "cors";
 import { rateLimit } from "express-rate-limit";
 import { Act2Error, type Act2Service } from "./act2/service.js";
 import { Act3Error, type Act3Service } from "./act3/service.js";
+import type { SurvivorStatsSource } from "./act3/stats.js";
 
 export interface AppDeps {
   corsOrigins?: string[];
@@ -10,6 +11,7 @@ export interface AppDeps {
   /** Max Act 2 attacks per visitor per minute. */
   act2PerMinute?: number;
   act3?: Act3Service;
+  stats?: SurvivorStatsSource;
   act3PerMinute?: number;
 }
 
@@ -97,7 +99,15 @@ export function createApp(deps: AppDeps = {}): Express {
   app.post("/api/act3/verify", act3Limit, act3((s, req) => s.verify(req.body?.sessionId, req.body?.txHash)));
   app.get("/api/act3/survivor/:txHash", act3((s, req) => s.survivor(String(req.params.txHash))));
   app.post("/api/act3/survivor/:txHash/retry", act3Limit, act3((s, req) => s.retry(String(req.params.txHash))));
-  app.get("/api/survivors", act3((s) => s.survivors()));
+  // Counter from the chain (SurvivorRegistry events). Never invented: no stats source = 503.
+  app.get("/api/survivors", async (_req, res) => {
+    if (!deps.stats) return res.status(503).json({ error: "not-configured", message: "survivor counter is not set up on this server" });
+    try {
+      res.json(await deps.stats.get());
+    } catch (e) {
+      res.status(502).json({ error: "network-unavailable", message: `could not read the registry: ${(e as Error).message.slice(0, 200)}` });
+    }
+  });
 
   // No stack traces to visitors.
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {

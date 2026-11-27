@@ -146,3 +146,19 @@ test("act 2: server asleep with no cached result still links to recorded evidenc
   await expect(page.getByRole("img", { name: "held", exact: true })).toHaveCount(0);
   await expectNoAxeViolations(page, "act 2 server unreachable");
 });
+
+test("intro: survivors counter shows the chain's number, and nothing when unavailable", async ({ page }) => {
+  await page.route("**/api/survivors", (r) =>
+    r.fulfill({ json: { registry: "0x5052F70e70b69B88906A9C3870c0b5B06E87f29a", records: 3, wallets: 1, excludedWallets: 1, scannedToBlock: "1", checkedAt: "x" } }),
+  );
+  await page.goto("/");
+  await expect(page.locator(".survivor-count")).toContainText("1 wallet has survived q-day on diana");
+  await expect(page.locator(".survivor-count")).toContainText("not counting our own test runs");
+  await expectNoAxeViolations(page, "intro with counter");
+
+  await page.unroute("**/api/survivors");
+  await page.route("**/api/survivors", (r) => r.fulfill({ status: 503, json: { error: "not-configured" } }));
+  await page.reload();
+  await expect(page.getByRole("button", { name: "start" })).toBeVisible();
+  await expect(page.locator(".survivor-count")).toHaveCount(0);
+});

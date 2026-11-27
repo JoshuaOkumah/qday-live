@@ -18,6 +18,8 @@ export interface Act3Config {
   registry?: string;
   windowBlocks: number;
   windowTxs: number;
+  /** First EVM block to scan for SurvivorRegistry events (the deploy block). */
+  registryFromBlock: bigint;
   /** Optional JSON file of verified survivors. */
   survivorsFile?: string;
 }
@@ -75,6 +77,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
       windowBlocks: Number(env("VERIFIER_WINDOW_BLOCKS", source) ?? 600),
       windowTxs: Number(env("VERIFIER_WINDOW_TXS", source) ?? 5),
       survivorsFile: env("SURVIVORS_FILE", source),
+      registryFromBlock: BigInt(env("SURVIVOR_REGISTRY_FROM_BLOCK", source) ?? 0),
     },
     act2: {
       demoPrivateKey,

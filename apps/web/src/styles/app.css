@@ -417,3 +417,21 @@
   color: var(--muted);
   font-size: 12px;
 }
+
+/* Survivors counter (from the chain) */
+.survivor-count {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text);
+  max-width: 52ch;
+}
+.survivor-count__n {
+  color: var(--lime);
+  font-weight: 600;
+}
+.survivor-count__note {
+  font-size: 12px;
+}
+.act3 .survivor-count {
+  margin-top: var(--space-3);
+}
