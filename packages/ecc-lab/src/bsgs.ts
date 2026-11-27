@@ -62,22 +62,35 @@ export function recoverPrivateKey(c: Curve, Q: Point): BsgsResult {
   }
 }
 
+export interface AsyncBsgsOptions {
+  signal?: AbortSignal;
+  /** Group operations between progress events (default 2048). */
+  progressEvery?: number;
+  /** Called between chunks; e.g. wait for the next animation frame. Default: setTimeout 0. */
+  pause?: () => Promise<void>;
+}
+
 /**
- * Key recovery that yields to the event loop between progress events, so a browser
- * can repaint. Every progress value reported is real search state.
+ * Key recovery that pauses between progress events, so a browser can repaint.
+ * Every progress value reported is real search state. `computeMs` is the time spent
+ * actually computing (pauses excluded), so a UI can show the true cost honestly.
  */
 export async function recoverPrivateKeyAsync(
   c: Curve,
   Q: Point,
   onProgress?: (p: BsgsProgress) => void,
-  opts: { signal?: AbortSignal; progressEvery?: number } = {},
-): Promise<BsgsResult> {
+  opts: AsyncBsgsOptions = {},
+): Promise<BsgsResult & { computeMs: number }> {
   const it = bsgsSteps(c, Q, opts.progressEvery);
+  const pause = opts.pause ?? (() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+  let computeMs = 0;
   for (;;) {
     if (opts.signal?.aborted) throw new DOMException("aborted", "AbortError");
+    const t0 = performance.now();
     const step = it.next();
-    if (step.done) return step.value;
+    computeMs += performance.now() - t0;
+    if (step.done) return { ...step.value, computeMs };
     onProgress?.(step.value);
-    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    await pause();
   }
 }

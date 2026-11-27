@@ -1,0 +1,35 @@
+/* Retro Vault Arcade — design tokens (CLAUDE.md §7). Colour always matches meaning:
+   lime = safe/held, orange = broken/attack, teal = chain evidence. */
+:root {
+  --bg: #090d0c;
+  --surface: #151d19;
+  --slot-outer: #3a423d;
+  --slot-inner: #4e5852;
+  --slot-safe-outer: #56613a;
+  --slot-safe-inner: #6e7a47;
+  --lime: #d6ff5f;
+  --orange: #ff704f;
+  --teal: #55d9c2;
+  --text: #e8eee9;
+  --muted: #89978d;
+
+  /* Darker bottom edges for pressable buttons (derived from the tokens above). */
+  --lime-edge: #8aa834;
+  --orange-edge: #b34a33;
+  --text-edge: #9aa59d;
+  --surface-edge: #0c110f;
+
+  --font-pixel: "Pixelify Sans", ui-monospace, monospace;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --radius-pill: 999px;
+  --radius-box: 6px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --nav-height: 64px;
+  --focus-ring: 3px solid var(--teal);
+}

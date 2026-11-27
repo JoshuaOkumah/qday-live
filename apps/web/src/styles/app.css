@@ -1,0 +1,138 @@
+/* Screen layout. Mobile first. */
+
+.skip-link {
+  position: absolute;
+  left: 8px;
+  top: -48px;
+  z-index: 20;
+  background: var(--text);
+  color: var(--bg);
+  padding: 8px 12px;
+  font-family: var(--font-pixel);
+}
+.skip-link:focus {
+  top: 8px;
+}
+
+.intro {
+  padding-top: clamp(32px, 10vh, 96px);
+}
+.intro__lede {
+  max-width: 56ch;
+}
+
+.vaults {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+  margin: var(--space-6) 0 var(--space-5);
+}
+@media (max-width: 380px) {
+  .vaults {
+    grid-template-columns: 1fr;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.caption {
+  border-left: 3px solid var(--muted);
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  max-width: 70ch;
+}
+
+.step {
+  background: var(--surface);
+  border: 1px solid var(--slot-outer);
+  border-radius: var(--radius-box);
+  padding: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+.step h2 {
+  margin-top: var(--space-2);
+}
+
+.coins {
+  display: grid;
+  grid-template-columns: repeat(5, 18px);
+  gap: 3px;
+  min-height: 21px;
+}
+
+/* Left shackle pops open only after recovery finishes (class is set then). */
+.lock--popped svg {
+  animation: pop 320ms steps(4) both;
+}
+@keyframes pop {
+  0% { transform: translateY(0); }
+  40% { transform: translateY(-6px); }
+  100% { transform: translateY(0); }
+}
+
+.bar {
+  height: 14px;
+  background: var(--bg);
+  border: 2px solid var(--slot-outer);
+  margin: var(--space-3) 0;
+}
+.bar > span {
+  display: block;
+  height: 100%;
+  background: var(--orange);
+}
+
+.ticker {
+  font-variant-numeric: tabular-nums;
+  color: var(--orange);
+}
+.key-found {
+  color: var(--orange);
+  font-weight: 600;
+}
+
+.txlog {
+  list-style: none;
+  padding: 0;
+  margin: var(--space-3) 0;
+  display: grid;
+  gap: var(--space-2);
+  font-size: 13px;
+}
+.txlog li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg);
+  border-left: 3px solid var(--orange);
+  animation: row-in 200ms steps(3) both;
+}
+.txlog li.txlog--rejected {
+  border-left-color: var(--muted);
+}
+.txlog li > span:first-child {
+  flex: 1 1 200px;
+}
+@keyframes row-in {
+  from { opacity: 0; transform: translateX(-6px); }
+  to { opacity: 1; transform: none; }
+}
+
+.tech {
+  margin-top: var(--space-4);
+  font-size: 13px;
+  max-width: 75ch;
+}
+
+.evidence + p {
+  margin-top: var(--space-4);
+}
