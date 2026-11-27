@@ -31,3 +31,4 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 *.log
+apps/server/act2-latest.json
