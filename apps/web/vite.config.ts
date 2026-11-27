@@ -8,8 +8,11 @@ import { defineConfig, loadEnv } from "vite";
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, ".", "");
   const target = env.QORE_REST_PROXY_TARGET || "http://localhost:1317";
+  const apiTarget = env.API_PROXY_TARGET || "http://localhost:8787";
   const proxy = {
     "/lcd": { target, changeOrigin: true, rewrite: (p: string) => p.replace(/^\/lcd/, "") },
+    // Q-Day Live server (apps/server) in dev; production uses VITE_API_URL.
+    "/api": { target: apiTarget, changeOrigin: true },
   };
   return {
     plugins: [react()],

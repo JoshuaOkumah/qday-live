@@ -293,3 +293,47 @@
 .digits {
   flex-wrap: nowrap;
 }
+
+/* ---------- Act 2 ---------- */
+.act2 h1 {
+  margin-bottom: var(--space-2);
+}
+@media (min-width: 720px) {
+  .act2 .slot--safe .slot__art {
+    --art: 80px;
+  }
+}
+/* Lock 2 gives one short shake, only after Diana's real refusal arrives. */
+@media (prefers-reduced-motion: no-preference) {
+  .lock--shake svg {
+    animation: shake 280ms steps(4);
+  }
+}
+.evidence-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+}
+.evidence-foot {
+  margin: var(--space-3) 0 0;
+  font-size: 12.5px;
+}
+.orange {
+  color: var(--orange);
+}
+/* Compact phone stage: the badge sits on the corner so it doesn't cover the title. */
+@media (max-width: 719px) {
+  .stage .slot__badge {
+    top: -10px;
+    left: auto;
+    right: -8px;
+    translate: none;
+    width: 28px;
+    height: 28px;
+  }
+  .stage .slot__badge svg {
+    width: 16px;
+    height: auto;
+  }
+}

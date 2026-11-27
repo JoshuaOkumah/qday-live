@@ -2,6 +2,7 @@ import { useState } from "react";
 import { StoryProvider } from "./components/Dialogue.js";
 import { ActNav, GameFrame, Pill, type ActId } from "./components/ui.js";
 import { Act1 } from "./screens/Act1.js";
+import { Act2 } from "./screens/Act2.js";
 import { Intro } from "./screens/Intro.js";
 import { NotBuiltYet } from "./screens/NotBuiltYet.js";
 
@@ -16,7 +17,7 @@ const META: Record<ActId, JSX.Element | undefined> = {
   act2: (
     <>
       <span>act 2/3</span>
-      <Pill tone="muted">not built yet</Pill>
+      <Pill tone="teal">diana testnet</Pill>
     </>
   ),
   act3: (
@@ -39,7 +40,7 @@ export function App(): JSX.Element {
         <div id="content">
           {screen === "intro" && <Intro onStart={() => setScreen("act1")} />}
           {screen === "act1" && <Act1 onNext={() => setScreen("act2")} />}
-          {screen === "act2" && <NotBuiltYet act="act2" />}
+          {screen === "act2" && <Act2 onNext={() => setScreen("act3")} />}
           {screen === "act3" && <NotBuiltYet act="act3" />}
         </div>
       </GameFrame>

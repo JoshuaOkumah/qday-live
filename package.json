@@ -19,6 +19,11 @@
     "build": "npm run build -w apps/web",
     "test": "npm test -w packages/ecc-lab -w apps/server",
     "test:contracts": "npm test -w contracts",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.1"
   }
 }

@@ -1,0 +1,136 @@
+import { test, expect, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+
+async function expectNoAxeViolations(page: Page, where: string) {
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(
+    violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`),
+    `axe violations on ${where}`,
+  ).toEqual([]);
+}
+
+test("act 1: break a tiny wallet end to end, accessible at every step", async ({ page }) => {
+  await page.goto("/");
+  await expectNoAxeViolations(page, "intro");
+  await page.getByRole("button", { name: "start" }).click();
+
+  await page.getByRole("button", { name: "create wallet" }).click();
+  await expect(page.getByRole("img", { name: "demo coins in wallet: 100" })).toBeVisible();
+  await expectNoAxeViolations(page, "act 1 ready");
+
+  await page.getByRole("button", { name: "attack: recover the key" }).click();
+  await expect(page.getByText("yes, exactly")).toBeVisible({ timeout: 30_000 });
+
+  await page.getByRole("button", { name: "sign forged transfers" }).click();
+  await expect(page.getByRole("img", { name: "demo coins in wallet: 0" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("rejected · ", { exact: false }).first()).toBeVisible();
+  await expect(page.getByRole("note")).toContainText("Shor's algorithm");
+  await expectNoAxeViolations(page, "act 1 drained");
+
+  await page.getByRole("button", { name: "next: try it on qorechain" }).click();
+  await expect(page.getByRole("heading", { name: "act 2 · try it on qorechain" })).toBeVisible();
+});
+
+// ---------- Act 2 (stubbed /api: test-only data, labelled as such) ----------
+
+const HASH = "AB".repeat(32);
+
+function run(over: Record<string, unknown> = {}, cached = false) {
+  return {
+    cached,
+    ageMs: cached ? 120_000 : 50,
+    result: {
+      id: "test",
+      ranAt: "2026-11-28T10:00:00.000Z",
+      network: { name: "diana testnet", chainId: "qorechain-diana", rest: "https://api-testnet.qore.host" },
+      demo: {
+        address: "qor1testdemoaccount000000000000000000000",
+        pqcKey: { registered: true, algorithm: "dilithium5", keyType: "hybrid", sinceHeight: "100" },
+      },
+      attacker: { address: "qor1testattacker0000000000000000000000000" },
+      sent: {
+        message: "/cosmos.bank.v1beta1.MsgSend",
+        from: "qor1testdemoaccount000000000000000000000",
+        to: "qor1testattacker0000000000000000000000000",
+        amount: "1 uqor",
+        memo: "QDAYLIVE v1 act2 classic-only test",
+        signatures: "classic secp256k1 only",
+        pqSignatureAttached: false,
+        bytes: 200,
+      },
+      response: { code: 8, codespace: "pqc", raw_log: "TEST STUB: hybrid signature required", txhash: HASH, height: "0" },
+      included: null,
+      verdict: "refused",
+      pqRelated: true,
+      txUrl: null,
+      ...over,
+    },
+  };
+}
+
+async function openAct2(page: Page, attack: { status: number; body: unknown }, latest: unknown = null) {
+  await page.route("**/api/health", (r) => r.fulfill({ json: { ok: true } }));
+  await page.route("**/api/act2/latest", (r) => r.fulfill({ json: { latest } }));
+  await page.route("**/api/act2/attack", (r) => r.fulfill({ status: attack.status, json: attack.body }));
+  await page.goto("/");
+  await page.getByRole("button", { name: "start" }).click();
+  await page.getByRole("button", { name: "2 · try" }).click();
+  await expect(page.getByRole("heading", { name: "act 2 · try it on qorechain" })).toBeVisible();
+}
+
+test("act 2: the badge appears only after Diana's refusal arrives", async ({ page }) => {
+  await openAct2(page, { status: 200, body: run() });
+  await expect(page.getByRole("img", { name: "held", exact: true })).toHaveCount(0);
+  await expectNoAxeViolations(page, "act 2 idle");
+
+  await page.getByRole("button", { name: "attack: send with lock 1 only" }).click();
+  await expect(page.getByText("refused by diana · post-quantum check")).toBeVisible();
+  await expect(page.getByRole("img", { name: "held", exact: true })).toBeVisible();
+  await expect(page.getByText("TEST STUB: hybrid signature required")).toBeVisible();
+  await expect(page.locator(".evidence__tx")).toContainText(HASH);
+  await expect(page.getByText("not attached")).toBeVisible();
+  await expectNoAxeViolations(page, "act 2 held");
+});
+
+test("act 2: a refusal for another reason does not claim the second lock held", async ({ page }) => {
+  await openAct2(page, {
+    status: 200,
+    body: run({ response: { code: 13, codespace: "sdk", raw_log: "TEST STUB: insufficient fee", txhash: HASH, height: "0" }, pqRelated: false }),
+  });
+  await page.getByRole("button", { name: "attack: send with lock 1 only" }).click();
+  await expect(page.getByText("refused by diana · other reason")).toBeVisible();
+  await expect(page.getByRole("img", { name: "held", exact: true })).toHaveCount(0);
+});
+
+test("act 2: if Diana accepts, the screen says so", async ({ page }) => {
+  const included = { code: 0, codespace: "", raw_log: "", txhash: HASH, height: "123" };
+  await openAct2(page, {
+    status: 200,
+    body: run({
+      response: { ...included, height: "0" },
+      included,
+      verdict: "accepted",
+      pqRelated: false,
+      txUrl: `https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/${HASH}`,
+    }),
+  });
+  await page.getByRole("button", { name: "attack: send with lock 1 only" }).click();
+  await expect(page.getByText("accepted by diana")).toBeVisible();
+  await expect(page.getByRole("img", { name: "held", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: HASH })).toHaveAttribute("href", /cosmos\/tx\/v1beta1\/txs/);
+  await expectNoAxeViolations(page, "act 2 accepted");
+});
+
+test("act 2: network down shows the grey slot and the last recorded run, labelled", async ({ page }) => {
+  await openAct2(page, {
+    status: 502,
+    body: { error: "network-unavailable", message: "network unavailable: fetch failed", lastKnown: run({}, true) },
+  });
+  await page.getByRole("button", { name: "attack: send with lock 1 only" }).click();
+  // The status pill is visually hidden in the compact phone stage, but still read out.
+  await expect(page.getByText("network unavailable", { exact: true })).toBeAttached();
+  await expect(page.getByText(/last recorded run · 2 min ago/)).toBeVisible();
+  await expect(page.getByRole("img", { name: "held", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "try again" })).toBeVisible();
+  await expectNoAxeViolations(page, "act 2 network down");
+});
