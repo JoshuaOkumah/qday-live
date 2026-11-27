@@ -70,4 +70,14 @@ Repeated against the live server (Render), same method:
 - hybrid tx [`17BBE0A5D1F763737E9200BE1855EF51635879E1033E271BBC19F0161A24F427`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/17BBE0A5D1F763737E9200BE1855EF51635879E1033E271BBC19F0161A24F427) (block 10858137), all six checks ✓
 - recorded: EVM tx `0xa3cf3e775a6a78a85a617c02a20b1d077a2c7ff55c429b6c5198798617e70672`
 
-The first real QoreX run (Act 3 as a visitor does it) is still to come and will be added here.
+### First real QoreX run (27 Nov 2026, live site)
+
+A visitor (Joshua) ran Act 3 on https://qday-live.vercel.app with QoreX on testnet:
+
+| | |
+|---|---|
+| visitor | `qor1kyak37z3h37cyykll34a28hnr59p0eqcjmpuj3` / `0xB13B68f851Bc7d8212dFfC6bd51eF31D0A17E418` |
+| hybrid tx (QoreX `signAndBroadcast`) | [`F699BE1BF3104956D8F2792A82EAD4E9F4E9F97AC7B7FD5DAEEC760C5B660EDD`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/F699BE1BF3104956D8F2792A82EAD4E9F4E9F97AC7B7FD5DAEEC760C5B660EDD), block 10858954, `MsgSend` 1 uqor to self, memo `QDAYLIVE v1 9b1a5526410ee446` |
+| `inspectTransaction` | code 0 · tier `pqc` · ML-DSA-87 layer present and verified (sign-bytes v2) |
+| EVM window opened by the server just before recording | [`A560A3A82A9549250E7E86D4D14848AD36B5684E303E7CD20E11D0BD02071DF3`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/A560A3A82A9549250E7E86D4D14848AD36B5684E303E7CD20E11D0BD02071DF3) (hybrid, tier `pqc`) |
+| SurvivorRegistry record | EVM tx `0x5e305a5fcbf6a65785db2a01f89b0f035a22d908304b0836000444a2129af8b5` (success, block 10858961); `getSurvivor` returns the visitor; `count()` = 3 (2 pipeline tests + this run) |
