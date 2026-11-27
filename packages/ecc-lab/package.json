@@ -1,0 +1,20 @@
+{
+  "name": "@qday/ecc-lab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Tiny textbook elliptic curve, ECDSA, baby-step giant-step key recovery and a simulated ledger. Teaching code only: never use for real keys.",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "node --import tsx --test \"test/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.7.5",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.3"
+  }
+}
