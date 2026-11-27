@@ -46,3 +46,21 @@ The same tx format from an address that has no account and no PQC key on Diana (
 code 8 · codespace pqc · "account has no PQC key and classical fallback is disabled: classical fallback not allowed"
 ```
 txhash `3976969E6110005E3ED73C9F6D257A806C17BEFFD57ADC85990168AE24DD00AF`. So the chain decodes our tx format, and its PQC check is what stops it.
+
+## SurvivorRegistry (Act 3)
+
+| | |
+|---|---|
+| contract (Diana EVM, chain id 9800) | `0x5052F70e70b69B88906A9C3870c0b5B06E87f29a` |
+| deploy tx (EVM) | `0x8c9865dfed401fafab6abb7b3562060dac7f949bcb10fd33da48b3d65d990fc5` |
+| deployer = owner = verifier | `qor1weadd6hmg9ckkjqrrd5ccva5lvszh35qcj9ech` / `0x767Ad6EaFB41716b48031b698C33b4Fb202Bc680` (throwaway, server-held) |
+| verifier ML-DSA-87 key registration | [`B11BCCCFEF2FBBF6C80F7638D8294628E7CA861C92C3D731A79C1E521EC936AF`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/B11BCCCFEF2FBBF6C80F7638D8294628E7CA861C92C3D731A79C1E521EC936AF) |
+| EVM window for the deploy (hybrid-signed `MsgOpenEVMWindow`) | [`0650EA1119EBA08A6B60A1178D7E697BD06F1C4E5D7B1DC3D1EFE511213ABF35`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/0650EA1119EBA08A6B60A1178D7E697BD06F1C4E5D7B1DC3D1EFE511213ABF35) |
+
+### Pipeline test (server-side, not a QoreX run)
+
+Before going live, the Act 3 server pipeline was tested end to end on Diana with a hybrid tx signed by the Act 2 demo account through `@qorechain/sdk` (standing in for QoreX):
+
+- hybrid self-send `MsgSend` 1 uqor, memo `QDAYLIVE v1 b9adecd7141175df`: [`5719D440F5FB2148222E13411531F61090E1C820CAAEEEB6AFF0F853B623AF88`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/5719D440F5FB2148222E13411531F61090E1C820CAAEEEB6AFF0F853B623AF88) (block 10858027)
+- server checks: included ✓ · PQ layer present ✓ · ML-DSA-87 verified ✓ · tier pqc ✓ · memo ✓ · 1 uqor self-send ✓
+- recorded: EVM tx `0xa33a9d6cd14909e361d951ffb7cad0adbc2441cd3db7b36af62ae292480a25d7` (status success, block 10858035); `count()` = 1, `getSurvivor(txHash)` returns `qor1zd093y0y6lglcv05pvrfxcvjp7zc58xzl9yf0s`.

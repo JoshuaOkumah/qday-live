@@ -1,0 +1,49 @@
+{
+  "_format": "hh3-sol-build-info-1",
+  "id": "solc-0_8_28-379669352fdcb4b8cb358227d88be71197c59489",
+  "solcVersion": "0.8.28",
+  "solcLongVersion": "0.8.28+commit.7893614a",
+  "compilerType": "solc",
+  "toolVersions": {
+    "hardhat": "3.23.0"
+  },
+  "userSourceNameMap": {
+    "contracts/SurvivorRegistry.sol": "project/contracts/SurvivorRegistry.sol"
+  },
+  "input": {
+    "language": "Solidity",
+    "settings": {
+      "evmVersion": "cancun",
+      "optimizer": {
+        "enabled": true,
+        "runs": 200
+      },
+      "outputSelection": {
+        "*": {
+          "": [
+            "ast"
+          ],
+          "*": [
+            "abi",
+            "evm.bytecode.linkReferences",
+            "evm.bytecode.object",
+            "evm.bytecode.opcodes",
+            "evm.bytecode.sourceMap",
+            "evm.deployedBytecode.immutableReferences",
+            "evm.deployedBytecode.linkReferences",
+            "evm.deployedBytecode.object",
+            "evm.deployedBytecode.opcodes",
+            "evm.deployedBytecode.sourceMap",
+            "evm.methodIdentifiers"
+          ]
+        }
+      },
+      "remappings": []
+    },
+    "sources": {
+      "project/contracts/SurvivorRegistry.sol": {
+        "content": "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.24;\n\n/// @title SurvivorRegistry\n/// @notice Public record of wallets that sent a hybrid-signed (secp256k1 + ML-DSA-87)\n///         transaction on QoreChain's native lane, as checked by the Q-Day Live server.\n/// @dev    Only the verifier (the server's key) can write. A record here means:\n///         \"the verifier read native tx `txHash` back from the chain and saw a verified\n///         ML-DSA-87 layer, signed by `qorAddress`\". Anyone can re-check that tx.\n///         This contract does not verify signatures itself, and the EVM lane it lives\n///         on is classic-only.\ncontract SurvivorRegistry {\n    struct Survivor {\n        address survivorEvm; // 0x form of the same 20-byte account\n        string qorAddress; // qor1... signer of the native tx\n        uint64 recordedAt; // block timestamp\n    }\n\n    address public owner;\n    address public verifier;\n\n    uint256 private _count;\n    /// @dev One record per native transaction hash.\n    mapping(bytes32 => Survivor) private survivors;\n\n    event SurvivorRecorded(bytes32 indexed txHash, address indexed survivorEvm, string qorAddress, uint256 index);\n    event VerifierChanged(address indexed previous, address indexed current);\n    event OwnershipTransferred(address indexed previous, address indexed current);\n\n    error NotOwner();\n    error NotVerifier();\n    error ZeroAddress();\n    error EmptyField();\n    error AlreadyRecorded(bytes32 txHash);\n    error UnknownSurvivor(bytes32 txHash);\n\n    modifier onlyOwner() {\n        if (msg.sender != owner) revert NotOwner();\n        _;\n    }\n\n    modifier onlyVerifier() {\n        if (msg.sender != verifier) revert NotVerifier();\n        _;\n    }\n\n    constructor(address initialVerifier) {\n        if (initialVerifier == address(0)) revert ZeroAddress();\n        owner = msg.sender;\n        verifier = initialVerifier;\n        emit OwnershipTransferred(address(0), msg.sender);\n        emit VerifierChanged(address(0), initialVerifier);\n    }\n\n    /// @notice Record a survivor. One record per native tx hash.\n    function record(address survivorEvm, string calldata qorAddress, bytes32 txHash) external onlyVerifier {\n        if (survivorEvm == address(0)) revert ZeroAddress();\n        if (txHash == bytes32(0) || bytes(qorAddress).length == 0) revert EmptyField();\n        if (survivors[txHash].recordedAt != 0) revert AlreadyRecorded(txHash);\n\n        survivors[txHash] = Survivor({survivorEvm: survivorEvm, qorAddress: qorAddress, recordedAt: uint64(block.timestamp)});\n        unchecked {\n            _count += 1;\n        }\n        emit SurvivorRecorded(txHash, survivorEvm, qorAddress, _count);\n    }\n\n    function isRecorded(bytes32 txHash) external view returns (bool) {\n        return survivors[txHash].recordedAt != 0;\n    }\n\n    /// @notice Read a record. Reverts if there is none.\n    function getSurvivor(bytes32 txHash) external view returns (Survivor memory) {\n        Survivor memory s = survivors[txHash];\n        if (s.recordedAt == 0) revert UnknownSurvivor(txHash);\n        return s;\n    }\n\n    function count() external view returns (uint256) {\n        return _count;\n    }\n\n    function setVerifier(address next) external onlyOwner {\n        if (next == address(0)) revert ZeroAddress();\n        emit VerifierChanged(verifier, next);\n        verifier = next;\n    }\n\n    function transferOwnership(address next) external onlyOwner {\n        if (next == address(0)) revert ZeroAddress();\n        emit OwnershipTransferred(owner, next);\n        owner = next;\n    }\n}\n"
+      }
+    }
+  }
+}

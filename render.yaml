@@ -25,6 +25,19 @@ services:
         sync: false
       - key: ACT2_ATTACKER_ADDRESS
         sync: false
+      # Act 3 verifier (deploys/records SurvivorRegistry) and the registry address.
+      - key: VERIFIER_PRIVATE_KEY
+        sync: false
+      - key: VERIFIER_PQC_RECOVERY_CODE
+        sync: false
+      - key: SURVIVOR_REGISTRY_ADDRESS
+        value: "0x5052F70e70b69B88906A9C3870c0b5B06E87f29a"
+      - key: QORE_RPC_URL
+        value: https://rpc-testnet.qore.host
+      - key: QORE_EVM_RPC_URL
+        value: https://evm-testnet.qore.host
+      - key: SURVIVORS_FILE
+        value: /tmp/survivors.json
       # Render's disk is wiped on restart; the web app falls back to docs/onchain-evidence.md.
       - key: ACT2_CACHE_FILE
         value: /tmp/act2-latest.json
