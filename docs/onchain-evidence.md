@@ -64,3 +64,10 @@ Before going live, the Act 3 server pipeline was tested end to end on Diana with
 - hybrid self-send `MsgSend` 1 uqor, memo `QDAYLIVE v1 b9adecd7141175df`: [`5719D440F5FB2148222E13411531F61090E1C820CAAEEEB6AFF0F853B623AF88`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/5719D440F5FB2148222E13411531F61090E1C820CAAEEEB6AFF0F853B623AF88) (block 10858027)
 - server checks: included ✓ · PQ layer present ✓ · ML-DSA-87 verified ✓ · tier pqc ✓ · memo ✓ · 1 uqor self-send ✓
 - recorded: EVM tx `0xa33a9d6cd14909e361d951ffb7cad0adbc2441cd3db7b36af62ae292480a25d7` (status success, block 10858035); `count()` = 1, `getSurvivor(txHash)` returns `qor1zd093y0y6lglcv05pvrfxcvjp7zc58xzl9yf0s`.
+
+Repeated against the live server (Render), same method:
+
+- hybrid tx [`17BBE0A5D1F763737E9200BE1855EF51635879E1033E271BBC19F0161A24F427`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/17BBE0A5D1F763737E9200BE1855EF51635879E1033E271BBC19F0161A24F427) (block 10858137), all six checks ✓
+- recorded: EVM tx `0xa3cf3e775a6a78a85a617c02a20b1d077a2c7ff55c429b6c5198798617e70672`
+
+The first real QoreX run (Act 3 as a visitor does it) is still to come and will be added here.
