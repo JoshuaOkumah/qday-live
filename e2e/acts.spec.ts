@@ -132,5 +132,17 @@ test("act 2: network down shows the grey slot and the last recorded run, labelle
   await expect(page.getByText(/last recorded run · 2 min ago/)).toBeVisible();
   await expect(page.getByRole("img", { name: "held", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "try again" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "docs/onchain-evidence.md" })).toHaveAttribute("href", /github\.com\/.+\/onchain-evidence\.md$/);
   await expectNoAxeViolations(page, "act 2 network down");
+});
+
+test("act 2: server asleep with no cached result still links to recorded evidence", async ({ page }) => {
+  await page.route("**/api/**", (r) => r.abort("connectionrefused"));
+  await page.goto("/");
+  await page.getByRole("button", { name: "start" }).click();
+  await page.getByRole("button", { name: "2 · try" }).click();
+  await page.getByRole("button", { name: "attack: send with lock 1 only" }).click();
+  await expect(page.getByRole("link", { name: "docs/onchain-evidence.md" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "held", exact: true })).toHaveCount(0);
+  await expectNoAxeViolations(page, "act 2 server unreachable");
 });

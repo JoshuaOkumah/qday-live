@@ -17,6 +17,9 @@ function outcomeOf(run: Act2Run): Outcome {
   return r.verdict;
 }
 
+/** Permanent record of real Act 2 runs, for when the network or our server is down. */
+const EVIDENCE_URL = "https://github.com/JoshuaOkumah/qday-live/blob/main/docs/onchain-evidence.md";
+
 export const ACT2_CAPTION =
   "Real network: QoreChain's Diana testnet. The attacker really holds the classic key. Only the chain decides whether the second lock holds.";
 
@@ -211,6 +214,17 @@ export function Act2({ onNext }: { onNext: () => void }) {
         </div>
 
         <div className="act-grid__proof">
+          {stage === "error" && (
+            <Panel title="recorded evidence">
+              <p className="panel-empty">
+                No new result this time. Earlier real runs, with Diana&rsquo;s verbatim replies and links to check them,
+                are recorded here:{" "}
+                <a className="mono break-all" href={EVIDENCE_URL} target="_blank" rel="noreferrer">
+                  docs/onchain-evidence.md
+                </a>
+              </p>
+            </Panel>
+          )}
           {shown ? (
             <>
               <ChainEvidence run={shown} live={run !== null && shown === run} />
