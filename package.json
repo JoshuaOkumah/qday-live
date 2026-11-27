@@ -20,7 +20,8 @@
     "test": "npm test -w packages/ecc-lab -w apps/server",
     "test:contracts": "npm test -w contracts",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "cover": "tsx e2e/cover.render.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

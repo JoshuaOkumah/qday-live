@@ -1,0 +1,12 @@
+html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: var(--bg); }
+.cover { width: 1200px !important; max-width: none !important; height: 630px; box-sizing: border-box; margin: 0 !important; display: flex; flex-direction: column; }
+.cover .console__bar { font-size: 22px; padding: 14px 28px; }
+.cover .console__logo { font-size: 26px; gap: 12px; }
+.cover .pill { font-size: 15px; }
+.cover__screen { flex: 1; padding: 30px 56px 26px !important; display: flex; flex-direction: column; }
+.cover__title { margin: 0; font-size: 46px; line-height: 1.12; max-width: none; }
+.cover__vaults { margin: 28px 0 0 !important; gap: 48px !important; flex: 1; align-items: stretch; }
+.cover__vaults .slot__art { --art: 112px; }
+.cover__vaults .slot__title { font-size: 22px; }
+.cover__foot { margin: 20px 0 0; color: var(--muted); font-size: 16px; }
+.cover .slot__badge { animation: none; }

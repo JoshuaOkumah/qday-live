@@ -32,6 +32,8 @@ services:
         sync: false
       - key: SURVIVOR_REGISTRY_ADDRESS
         value: "0x5052F70e70b69B88906A9C3870c0b5B06E87f29a"
+      - key: SURVIVOR_REGISTRY_FROM_BLOCK
+        value: "10857956"
       - key: QORE_RPC_URL
         value: https://rpc-testnet.qore.host
       - key: QORE_EVM_RPC_URL
