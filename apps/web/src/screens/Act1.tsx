@@ -320,11 +320,20 @@ export function Act1({ onNext }: { onNext: () => void }) {
 
         {stage === "error" && (
           <>
-            <h2 id="step-title">something went wrong</h2>
-            <p className="mono">{error}</p>
-            <Button variant="quiet" onClick={createWallet}>
-              start over
-            </Button>
+            <h2 id="step-title">the attack stopped</h2>
+            <p>
+              Something went wrong in your browser while recovering the key, so there is no result to show. Nothing was
+              sent anywhere. Make a new wallet and try again.
+            </p>
+            <details>
+              <summary>error details</summary>
+              <p className="mono">{error}</p>
+            </details>
+            <div className="actions">
+              <Button variant="primary" onClick={createWallet}>
+                make a new wallet
+              </Button>
+            </div>
           </>
         )}
       </section>

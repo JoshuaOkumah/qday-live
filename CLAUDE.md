@@ -176,7 +176,7 @@ Colour always matches meaning: lime is never used for an attack; orange is never
 | Thu 27 Nov | Scaffold repo, ecc-lab + Act 1 with tests, design tokens. Clinic 16:30 UTC (Act 2 question). |
 | Fri 28 Nov | Act 2 on Diana (adapter + real response). |
 | Sat 29 Nov | Act 3 with QoreX + contract deploy + recording. |
-| Sun 30 Nov | Polish, error states, mobile, accessibility, deploy online. **Feature freeze.** |
+| Sun 30 Nov | Deploy online, error states, mobile, accessibility. **Feature freeze at end of day.** |
 | Mon 1 Dec | README, screenshots, cover image. |
 | Tue 2 Dec | Video (≤3 min) and submit. |
 
@@ -188,7 +188,55 @@ Colour always matches meaning: lime is never used for an attack; orange is never
 
 1. Problem in two sentences. 2. One screenshot + live link. 3. How it works (three-acts diagram). 4. On-chain proof: contract address, deploy tx, example hybrid tx, example Act 2 response. 5. How to run it. 6. Honest limits, credits, and an AI-assistance note (built with help from Claude).
 
-## 10. How to work with Joshua
+## 10. Hackathon rules of thumb (from an 18× international hackathon winner)
+
+- **Polish beats features.** Three acts that feel finished beat five that feel rough. When short on time, cut scope, never quality.
+- **Judge-friendly flow.** No signup, no account, no install to understand the point. Acts 1 and 2 work with zero setup; only Act 3 asks for QoreX, and explains it.
+- **Clean error states everywhere.** No blank screens, raw stack traces or endless spinners. Every failure says what happened and what to do next.
+- **Distinctive, not generic.** No default component-library look, no AI-template hero sections, no purple gradients. Follow section 7.
+- **README with one great screenshot** at the top and a live link. Judges skim.
+- **Build in public.** Joshua posts progress on X with #BuildBeforeQDay. At the end of each day, give him one screenshot-worthy moment and a two-line post draft.
+- **Disclose AI assistance** honestly in the README.
+
+## 11. Hosting (the live link judges click)
+
+- **Web:** Vercel (static Vite build). **Server:** Render or Railway (Node, Express). Ask Joshua which accounts he has before choosing.
+- Server secrets (demo account key, verifier key) live only in the host's environment settings.
+- Free hosts sleep. Mitigate: the web app shows cached real evidence instantly while the server wakes, and `/api/health` is pinged before Act 2 starts.
+- Go live on **30 Nov** at the latest, then test the live link on a phone and a laptop every day after.
+
+## 12. Definition of done
+
+**Each act is done when:**
+
+- It works end to end on the live link, on a phone and a laptop.
+- Every loading, empty, error and success state exists and is designed (not default text).
+- Tests pass, axe reports 0 violations, and reduced motion works.
+- Every claim on screen links to evidence (tx hash, contract address, curve parameters).
+
+**Final polish checklist (30 Nov – 1 Dec)**
+
+- [ ] First screen explains the app in one line; a stranger understands it in 10 seconds.
+- [ ] Full run (all three acts) takes about 2 minutes.
+- [ ] Consistent spacing, fonts and colours on every screen; no leftover template text, logos or console errors.
+- [ ] Page title, favicon and social preview image (Open Graph) set.
+- [ ] Works with a slow or offline network (cached evidence + clear notice).
+- [ ] QoreX missing / wrong network / declined / key not registered each tested by hand.
+- [ ] Lighthouse: performance and accessibility both 90+ on mobile.
+- [ ] No secrets in the repo history (`git log -p` check) and `.env.example` files complete.
+
+**Submission checklist (by 2 Dec, 23:59 UTC)**
+
+- [ ] Public repo, MIT LICENSE, README following section 9.
+- [ ] Featured/cover image (1200×630, the two vaults).
+- [ ] Video ≤3 min: 0:00 problem · 0:20 Act 1 · 1:00 Act 2 with real hash · 1:50 Act 3 with QoreX · 2:40 why it matters + link.
+- [ ] Testnet addresses listed: contract, deployer/verifier, demo account, example txs.
+- [ ] Kits detected in My space (push, then "Check again").
+- [ ] Submitted on the hackathon site before the deadline, with a few hours to spare.
+
+**If we fall behind:** drop in this order: share card → survivors counter → contract recording in Act 3 (keep the deployed contract) → animations beyond the core lock/coin moments. Never drop: the honesty rules, error states, the live link, README or video.
+
+## 13. How to work with Joshua
 
 - Explain what you're about to do in a sentence, then do it. Keep explanations short and plain.
 - Run tests after each change; don't leave the build red.
