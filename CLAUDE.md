@@ -1,0 +1,197 @@
+# Q-Day Live — project guide for Claude Code
+
+Read this whole file before doing anything. It is the plan, the rules and the design system for this repo. If something here conflicts with what you assume, this file wins. If something is missing or unclear, ask Joshua; do not guess.
+
+## 1. What this is
+
+**Q-Day Live** is Joshua's entry for the QoreChain "Build Before Q-Day" hackathon, **Quantum Pass track only**.
+
+- Deadline: **2 December 2026, 23:59 UTC**. The repo becomes read-only after that.
+- Builder: Joshua (solo, student, Windows + VS Code, also uses GitHub Codespaces).
+- One-line pitch: *Watch a crypto wallet get broken, then watch QoreChain stop the same attack, then protect your own wallet in one click.*
+
+**The problem.** Most crypto wallets are protected by one lock: a classic elliptic-curve signature. A large quantum computer running Shor's algorithm can recover a private key from its public key, and public keys are already visible on-chain. QoreChain adds a second lock (an ML-DSA-87 / Dilithium-5 post-quantum signature) to native transactions, but nobody can *see* a second lock, so "quantum-safe" sounds like a slogan.
+
+**What we build.** A short, guided web experience in three acts that makes the threat and the protection visible, on real infrastructure, in about two minutes.
+
+## 2. Quantum Pass requirements (all must be provable in the README)
+
+1. Scaffold with **create-qorechain-dapp** (official templates: `fullstack-web` for the app, `hardhat` for the contract). The organisers detect the kits, so keep the template structure recognisable.
+2. **Connect QoreX** (QoreChain's wallet).
+3. **Deploy on testnet** (Diana).
+4. Complete **at least one hybrid-signed transaction**.
+
+Submission also needs: public GitHub repo, MIT licence, README, featured/cover image, a video of 3 minutes or less, and the testnet addresses used. Organisers check commits made during the event, so **commit small and often** with clear messages.
+
+## 3. The three acts
+
+### Act 1 · Break (runs locally in the browser, no wallet)
+
+- Create a real elliptic-curve wallet on a **deliberately tiny textbook curve** (short Weierstrass, prime field of roughly 2^24–2^32, prime-order group). Show the curve parameters on screen.
+- The wallet "holds" 100 demo coins in a **local simulated ledger** (clearly labelled as a simulation).
+- On "attack": recover the private key from the public key using **baby-step giant-step** (or Pollard's rho), animating progress, then sign a forged transfer with the recovered key. The simulated ledger verifies the ECDSA signature, accepts it, and the balance drains to 0.
+- Always visible caption: *"A laptop can only do this because the key is tiny. At real size this needs Shor's algorithm on a large quantum computer."*
+- Use `BigInt`. No crypto libraries needed for the tiny curve; write it in `packages/ecc-lab` with full unit tests (point add/double, scalar mult, sign/verify, key recovery, forgery accepted, tampered signature rejected).
+
+### Act 2 · Try it on QoreChain (real Diana testnet, no wallet needed by the visitor)
+
+- A **demo account** on Diana has a registered ML-DSA-87 key. The server holds its classic secp256k1 key (env var, never committed) and plays the "attacker who already broke the classic key".
+- The server builds a `MsgSend` (1 uqor to a fixed attacker address) signed **classically only** — no post-quantum signature attached — and broadcasts it to Diana.
+- Show Diana's **exact response** (code, raw_log, txhash if any) in the evidence box. The refusal must come from the chain, never from our code.
+- ⚠️ **Not yet confirmed:** what Diana returns for a classic-only tx from an account with a registered PQC key. Joshua is asking at the 27 Nov clinic and testing on Diana. Build Act 2 behind a small adapter so the UI shows whatever the chain really returns. **If the chain accepts it, show that honestly and tell Joshua immediately** — do not fake a refusal.
+- Rate-limit Act 2 per visitor; cache the latest real result so judges never wait on a slow network, but label cached results with their time and hash.
+
+### Act 3 · Protect yourself (real, needs QoreX)
+
+- Visitor connects **QoreX** and approves one transaction: a `MsgSend` of 1 uqor to their own address, memo `QDAYLIVE v1 <sessionNonce>`, via `qorexSignAndBroadcast`. QoreX attaches the hybrid (classic + ML-DSA-87) signature.
+- The server reads it back with `inspectTransaction` and only shows "protected" when `code === 0`, `pqLayer.present && pqLayer.verified`, tier is `pqc`, and the memo nonce matches the session.
+- Then the server's verifier key records the survivor (address + txhash) in the `SurvivorRegistry` contract on Diana's EVM. If the recording fails, the act still succeeds but says "not yet recorded" with a retry — never claim "recorded" before the receipt.
+- End screen: lime "survived q-day" badge, the tx hash linking to the chain record, and a share card (nice-to-have).
+
+## 4. Tech facts (verified earlier — do not invent anything beyond these)
+
+**Network (testnet "Diana")**
+
+- Cosmos chain id `qorechain-diana`; EVM chain id `9800` (hex `0x2648`).
+- REST `https://api-testnet.qore.host` · RPC `https://rpc-testnet.qore.host` · EVM `https://evm-testnet.qore.host`
+- Denom `uqor`. Faucet: `https://dashboard.qorechain.io/faucet`. Address prefix `qor1…`.
+- Native lane carries hybrid signatures (secp256k1 + ML-DSA-87). The EVM lane is classic-only.
+- Every EVM tx needs the account's ML-DSA-87 key registered plus an open **EVM authorisation window**, opened by a hybrid-signed `MsgOpenEVMWindow`. The hardhat template's `scripts/window.ts` does this.
+
+**`@qorechain/qorex-types` 0.1.0** (wallet access in the browser)
+
+- `getQorexNative()` — returns the provider only if it exposes `getKey` and `signDirect`.
+- `hasCapability(...)`.
+- `qorexSignAndBroadcast({ chainId, messages: [{ typeUrl, value }], memo /* ≤256 bytes */, gasLimit })` → `{ txHash, code, height?, shield: "shielded" | "pending" | "downgraded" | "classical" }`.
+- `window.qorex.evm.request({ method: "eth_chainId" })` → `0x2648` on testnet.
+- Errors: `4001` user declined; `4100` not authorised (`pqc-key-missing`); a chain mismatch message contains "does not match the active network".
+- **`signArbitrary` is present but refused in current builds — do not use it.**
+
+**`@qorechain/qoresign` 0.2.0** (server-side verification)
+
+- From `@qorechain/qoresign/network`: `inspectTransaction({ rest, chainId, txhash })` → `{ txhash, code, memo, signer: { address }, pqLayer: { present, verified, reason }, tier: "pqc" | "enrollment" | "shake" | "classical", height }`.
+- Also `verifyMessageWithChain(...)` and offline helpers (`deriveClassicalKey`, `addressFromPublicKey`, `signMessage`, `verifyMessage`, `verifyHybridTx`).
+- Encode `MsgSend` with `cosmjs-types`. **Do not import `@qorechain/sdk` into the web bundle** (it added 2.9 MB last time).
+
+**Already on-chain (from Joshua's earlier work)**
+
+- Deployer / demo account candidate: `qor1akrult2udv80u6qmtr6wr5e0w74nchl6qh5q4h` (has a registered ML-DSA-87 key). Ask Joshua before using it for Act 2.
+- Example hybrid tx (MsgOpenEVMWindow, `hybrid_mode: required`, verified): `9DD781F95686D29EB378DD03863507C7485534FBCDC5EB3BC18115474DE13280`.
+
+**Prior code you may reuse:** `https://github.com/JoshuaOkumah/tracerun` (an earlier, abandoned Snake entry). Useful pieces: `apps/web/src/lib/wallet.ts` (QoreX connect, MsgSend via cosmjs-types, error classification), `apps/web/src/lib/api.ts` (retry on tx-not-found for ~45 s), `apps/server/src/chain.ts` (ChainAdapter around qoresign), `apps/server/src/app.ts` patterns (Express 5, cors allow-list, express-rate-limit, sessions with nonces), `contracts/` (Hardhat 3 + viem, verifier-only registry, tests). Copy and adapt; do not copy anything Snake-related.
+
+## 5. Repo layout
+
+```
+qday-live/
+  apps/web/          Vite + React + TypeScript (from create-qorechain-dapp fullstack-web)
+  apps/server/       Express 5 API: sessions, Act 2 attacker, Act 3 verification, contract recording
+  packages/ecc-lab/  tiny-curve ECC, BSGS key recovery, forgery (pure TS, BigInt, tested)
+  contracts/         Hardhat 3 + viem (from create-qorechain-dapp hardhat): SurvivorRegistry.sol
+  CLAUDE.md  README.md  LICENSE (MIT)  .gitignore  package.json (npm workspaces)
+```
+
+- Tests: `node:test` + `tsx` for packages and server; Hardhat tests for contracts; Playwright + axe-core for one end-to-end pass and accessibility.
+- `.env` files are **never committed**. Provide `.env.example` for each app.
+- Windows note: Joshua's laptop has Smart App Control, which blocked Hardhat's native binary ("An Application Control policy has blocked this file"). If you hit that, stop and tell him to run that part in GitHub Codespaces. **Never suggest turning off Smart App Control.**
+
+### Server API (suggested)
+
+- `GET /api/health`
+- `POST /api/sessions` → `{ sessionId, nonce }`
+- `POST /api/act2/attack` → the chain's real response for the classic-only broadcast (+ cached-result metadata)
+- `POST /api/act3/verify` `{ sessionId, txHash }` → inspectTransaction result + recording status
+- `GET /api/survivors` → count + recent (nice-to-have)
+
+### Contract: `SurvivorRegistry.sol`
+
+- `record(address survivorEvm, string qorAddress, bytes32 txHash)` — only the verifier can call; one record per txHash.
+- `isRecorded(bytes32)`, `count()`, `setVerifier`, `transferOwnership`, an event per record.
+- Deploy with Hardhat Ignition to Diana after opening the EVM window. **Ask Joshua before any deploy or any transaction that spends test QOR**, and print the address and tx hash for the README.
+
+## 6. Honesty rules (non-negotiable)
+
+- Never say we broke a real key. Act 1 breaks a tiny key with a classical shortcut, and the screen says so.
+- Never call QoreChain "unbreakable". Say it requires a NIST post-quantum signature (ML-DSA-87) that Shor's algorithm does not break.
+- Never fake a chain result. Every "rejected", "confirmed", "protected", "held" or "recorded" appears **only after** the real response, with its hash/link.
+- State the limits in the README: the EVM lane is classic-only; ML-DSA-87 is young; Act 1 is a local simulation on a toy curve.
+- No invented endpoints, wallet methods or package exports. If an API isn't listed above or in the installed package's types, check the types/docs first and tell Joshua what you found.
+
+## 7. Design system: Retro Vault Arcade
+
+**Idea:** it looks like a retro game inventory screen, so people want to try it, but everything that proves something is in plain, readable monospace. The core image is two vaults side by side: a classic wallet with one lock, and a QoreChain wallet with two.
+
+**Colours** (CSS custom properties)
+
+| Token | Hex | Use |
+|---|---|---|
+| `--bg` | `#090D0C` | page |
+| `--surface` | `#151D19` | cards, pills, nav |
+| `--slot-outer` / `--slot-inner` | `#3A423D` / `#4E5852` | bevelled item-slot frames |
+| `--slot-safe-outer` / `--slot-safe-inner` | `#56613A` / `#6E7A47` | QoreChain slot frame |
+| `--lime` | `#D6FF5F` | safe / held, main button, survived badge |
+| `--orange` | `#FF704F` | broken / attack, drained balance, attacker steps |
+| `--teal` | `#55D9C2` | chain evidence, tx links |
+| `--text` / `--muted` | `#E8EEE9` / `#89978D` | body / captions |
+
+Colour always matches meaning: lime is never used for an attack; orange is never used for safety.
+
+**Type** (self-hosted via Fontsource)
+
+- **Pixelify Sans**, lowercase: headings, buttons, nav, slot titles only.
+- **IBM Plex Mono**: body, numbers, addresses, hashes, network responses. Anything a judge might verify is in this font.
+
+**Components**
+
+- **Item slot:** double bevelled frame (3px outer, 2px inner) holding pixel art. The QoreChain slot uses the olive frame and gets a round lime badge on top when it holds.
+- **Pixel art:** only five pieces, inline SVG on a 12×14 grid with `shape-rendering="crispEdges"`: open lock, closed lock, key, coin, laurel badge.
+- **Pills:** small rounded tags for status ("lock 1 · opened", "100 QOR · safe").
+- **Evidence box:** teal-bordered monospace box: network name, the exact response, tx hash linking to the chain record.
+- **Buttons:** chunky, with a darker 3–4px bottom edge so they look pressable. One lime primary button per screen; the wallet button is off-white.
+- **Act nav:** floating bottom bar "1 · break", "2 · try", "3 · protect", showing the current act.
+- No gradients, glows, glassmorphism, 3D coins or generic "Web3" styling.
+
+**Motion**
+
+- Act 1: key digits tick in as the real recovery runs; the left shackle pops open only when recovery finishes; coins drain step by step.
+- Act 2: the second lock gives a short shake; the badge drops in only after Diana's real response arrives.
+- Respect `prefers-reduced-motion` (instant state changes instead).
+
+**States (never fake)**
+
+- Waiting: pixel spinner + "asking the network…" — never a result.
+- Chain unreachable: grey slot, "network unavailable", link to recorded past evidence.
+- QoreX missing → explain what QoreX is + install link. Wrong network → "switch QoreX to testnet (Settings → Use testnet)". Declined (4001) → calm retry. `pqc-key-missing` (4100) → explain the one-time key registration.
+
+**Copy & UX**
+
+- First screen: "watch a wallet get broken. then watch qorechain stop it." + one lime "start" button.
+- Plain words first, technical detail one tap away. One action per screen. Clear "next".
+- Mobile-first; works on a phone and a laptop. Keyboard accessible, visible focus, AA contrast, axe-clean.
+
+## 8. Build plan
+
+| Day | Goal |
+|---|---|
+| Thu 27 Nov | Scaffold repo, ecc-lab + Act 1 with tests, design tokens. Clinic 16:30 UTC (Act 2 question). |
+| Fri 28 Nov | Act 2 on Diana (adapter + real response). |
+| Sat 29 Nov | Act 3 with QoreX + contract deploy + recording. |
+| Sun 30 Nov | Polish, error states, mobile, accessibility, deploy online. **Feature freeze.** |
+| Mon 1 Dec | README, screenshots, cover image. |
+| Tue 2 Dec | Video (≤3 min) and submit. |
+
+**Must have:** Acts 1–3 working, live public link, mobile layout, clear errors, accessibility check, README, video.
+**Nice to have:** survivors counter, share card.
+**Cut:** accounts, databases beyond a JSON file, a second wallet, anything Snake.
+
+## 9. README outline (judges read it in ~2 minutes)
+
+1. Problem in two sentences. 2. One screenshot + live link. 3. How it works (three-acts diagram). 4. On-chain proof: contract address, deploy tx, example hybrid tx, example Act 2 response. 5. How to run it. 6. Honest limits, credits, and an AI-assistance note (built with help from Claude).
+
+## 10. How to work with Joshua
+
+- Explain what you're about to do in a sentence, then do it. Keep explanations short and plain.
+- Run tests after each change; don't leave the build red.
+- Commit after each working step with a clear message.
+- Ask before: deploying, spending test QOR, deleting files, adding big dependencies, or changing the design system.
+- Never print, log or commit private keys or recovery codes. If Joshua pastes one, tell him to regenerate it.

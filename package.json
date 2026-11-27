@@ -1,0 +1,24 @@
+{
+  "name": "qday-live",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Watch a crypto wallet get broken, then watch QoreChain stop the same attack, then protect your own wallet in one click.",
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*",
+    "contracts"
+  ],
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "dev": "npm run dev -w apps/web",
+    "dev:server": "npm run dev -w apps/server",
+    "build": "npm run build -w apps/web",
+    "test": "npm test -w packages/ecc-lab -w apps/server",
+    "test:contracts": "npm test -w contracts",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  }
+}
