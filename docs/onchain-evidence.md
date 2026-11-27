@@ -29,6 +29,15 @@ A `MsgSend` of 1 uqor from the demo account to the attacker, signed with the cla
 
 Refused at CheckTx, so the tx never reached a block (no chain record for that hash, no fee charged). Afterwards the demo balance was unchanged at 99,900,000 uqor and the attacker's balance was 0.
 
+## Live link run (27 Nov 2026, through https://qday-live.vercel.app)
+
+Same attack, sent from the deployed server (Render) when a visitor pressed the button on the live site:
+
+```
+code 20 · codespace pqc · txhash C5EDA45112C797BCBC0BF888E94A1D7DE4EC6F095E58D2CAB17E2803179EE3EB
+"account qor1zd093y0y6lglcv05pvrfxcvjp7zc58xzl9yf0s has a registered PQC key and must include the hybrid signature extension (hybrid mode: required): hybrid PQC signature required"
+```
+
 ## Control: account with no PQC key
 
 The same tx format from an address that has no account and no PQC key on Diana (nothing to spend) gets:
