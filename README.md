@@ -1,15 +1,98 @@
 # Q-Day Live
 
-Watch a crypto wallet get broken, then watch QoreChain stop the same attack, then protect your own wallet in one click.
+![Q-Day Live: a classic wallet with its one lock broken, next to a QoreChain wallet whose second, post-quantum lock holds](docs/cover.png)
 
-Entry for the QoreChain "Build Before Q-Day" hackathon (Quantum Pass track). Full README coming before submission.
+**Watch a crypto wallet get broken. Then watch QoreChain stop the same attack. Then protect your own wallet in one click.**
 
-## Run locally
+**Live: https://qday-live.vercel.app** · about 2 minutes · Acts 1 and 2 need no wallet
+
+QoreChain "Build Before Q-Day" hackathon · **Quantum Pass** track · built by Joshua Okumah, a student at **FUTO** (Federal University of Technology, Owerri)
+
+---
+
+## The problem
+
+Most crypto wallets are protected by one lock: an elliptic-curve signature. A large quantum computer running Shor's algorithm could recover a private key from its public key, and public keys are already visible on-chain. QoreChain adds a second lock (an ML-DSA-87 post-quantum signature), but nobody can *see* a second lock, so "quantum-safe" sounds like a slogan. Q-Day Live makes both the threat and the protection visible, on real infrastructure.
+
+![Act 2 on the live site: Diana refuses a transfer signed with the classic key only](docs/screenshot-act2.png)
+
+## How it works: three acts
+
+```mermaid
+flowchart LR
+  A["<b>1 · break</b><br/>in your browser<br/>tiny curve, real ECDSA<br/>key recovered, wallet drained"] --> B["<b>2 · try</b><br/>Diana testnet<br/>attacker has the classic key<br/>chain refuses: PQC signature required"]
+  B --> C["<b>3 · protect</b><br/>your QoreX wallet<br/>hybrid-signed 1 uqor to yourself<br/>6 checks on chain, then recorded"]
+```
+
+| Act | What happens | What is real |
+|---|---|---|
+| **1 · break** | A wallet is created on a deliberately tiny textbook curve (32-bit prime order). The attacker recovers the private key from the public address with baby-step giant-step, then signs forged transfers; the simulated ledger verifies each ECDSA signature, accepts them, and the balance drains to 0 (a tampered signature is refused as a control). | Real ECDSA maths and a real key-recovery search, all local. The ledger is a labelled simulation. The screen always says: *a laptop can only do this because the key is tiny; at real size it needs Shor's algorithm.* |
+| **2 · try** | A Diana testnet account has a registered ML-DSA-87 key. Our server plays an attacker who already broke its classic key: it builds a `MsgSend` signed with the classic key only (no post-quantum signature) and broadcasts it. | The chain's own reply, shown verbatim: `code 20 · pqc · "…has a registered PQC key and must include the hybrid signature extension (hybrid mode: required)"`. The refusal comes from Diana, never from our code. |
+| **3 · protect** | You connect QoreX and approve one `MsgSend` of 1 uqor to yourself. QoreX adds the ML-DSA-87 signature. Our server reads the tx back with QoreSign's `inspectTransaction` and shows "protected" only if all six checks pass, then records you in `SurvivorRegistry` on Diana's EVM. | Your real hybrid transaction and a real contract record. "Recorded" appears only after the EVM receipt. |
+
+The six Act 3 checks: in a block with code 0 · ML-DSA-87 layer present · verified against your registered key · security tier `pqc` · memo carries this visit's nonce · exactly 1 uqor from you to you.
+
+## On-chain proof (Diana testnet, `qorechain-diana` / EVM 9800)
+
+| What | Value |
+|---|---|
+| **SurvivorRegistry** contract | `0x5052F70e70b69B88906A9C3870c0b5B06E87f29a` |
+| Contract deploy tx (EVM) | `0x8c9865dfed401fafab6abb7b3562060dac7f949bcb10fd33da48b3d65d990fc5` |
+| Deployer = verifier (server) | `qor1weadd6hmg9ckkjqrrd5ccva5lvszh35qcj9ech` · `0x767Ad6EaFB41716b48031b698C33b4Fb202Bc680` |
+| **Hybrid-signed tx via QoreX** (Act 3, first real visitor run) | [`F699BE1BF3104956D8F2792A82EAD4E9F4E9F97AC7B7FD5DAEEC760C5B660EDD`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/F699BE1BF3104956D8F2792A82EAD4E9F4E9F97AC7B7FD5DAEEC760C5B660EDD): tier `pqc`, ML-DSA-87 verified |
+| Its survivor record (EVM) | `0x5e305a5fcbf6a65785db2a01f89b0f035a22d908304b0836000444a2129af8b5` |
+| EVM window the server opened just before recording (hybrid) | [`A560A3A82A9549250E7E86D4D14848AD36B5684E303E7CD20E11D0BD02071DF3`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/A560A3A82A9549250E7E86D4D14848AD36B5684E303E7CD20E11D0BD02071DF3) |
+| Act 2 demo account (ML-DSA-87 registered) | `qor1zd093y0y6lglcv05pvrfxcvjp7zc58xzl9yf0s` ([PQC key](https://api-testnet.qore.host/qorechain/pqc/v1/account/qor1zd093y0y6lglcv05pvrfxcvjp7zc58xzl9yf0s)) |
+| Act 2 classic-only attack, Diana's answer | `code 20 · codespace pqc · hybrid PQC signature required` · txhash `E5B544E4A1200D966DBC25B40DC40416BFD7617FFA159495618B125988431A22` (refused before any block) |
+
+Every hash, address and verbatim response, with how each was produced: **[docs/onchain-evidence.md](docs/onchain-evidence.md)**.
+
+### Quantum Pass requirements
+
+| Requirement | Where |
+|---|---|
+| Scaffolded with **create-qorechain-dapp** | `apps/web` from the `fullstack-web` template, `contracts` from the `hardhat` template (0.14.0) |
+| **Connect QoreX** | Act 3: `@qorechain/qorex-types` (`getKey`, `qorexSignAndBroadcast`), [`apps/web/src/lib/wallet.ts`](apps/web/src/lib/wallet.ts) |
+| **Deploy on testnet** | `SurvivorRegistry` on Diana, deployed with Hardhat Ignition after a hybrid-signed EVM window ([deployment record](contracts/ignition/deployments/chain-9800)) |
+| **Hybrid-signed transaction** | `F699BE1B…` above (QoreX), plus every EVM window the server opens |
+
+## Run it yourself
+
+Needs Node 20.11+.
 
 ```sh
 npm install
-npm test
-npm run dev
+npm test                 # ecc-lab (25) + server (36) unit tests
+npm run test:contracts   # SurvivorRegistry (Hardhat, simulated network)
+npm run test:e2e         # Playwright + axe on laptop and phone sizes
+npm run dev              # web on http://localhost:5173
+npm run dev:server       # API on http://localhost:8787 (copy apps/server/.env.example to .env)
 ```
 
-MIT licensed.
+Act 1 works with no server. Act 2 needs a demo account with a registered ML-DSA-87 key; Act 3 recording needs a verifier account and the registry address. Every variable is described in [`apps/server/.env.example`](apps/server/.env.example). Keys live only in local `.env` files and the host's environment settings, never in the repo.
+
+```
+apps/web/          Vite + React + TypeScript (create-qorechain-dapp fullstack-web)
+apps/server/       Express 5: Act 2 attacker, Act 3 verification + recording, survivors counter
+packages/ecc-lab/  tiny-curve ECDSA, baby-step giant-step key recovery, simulated ledger (pure TS, BigInt)
+contracts/         Hardhat 3 + viem (create-qorechain-dapp hardhat): SurvivorRegistry.sol
+```
+
+Hosting: web on Vercel, API on Render's free plan (it sleeps when idle; the app wakes it on the first screen and falls back to the recorded evidence if the network is down).
+
+## Honest limits
+
+- **Act 1 is a local simulation on a toy curve.** It breaks a 32-bit key with a classical shortcut. We did not break a real key, and nobody can do that classically at real size.
+- **QoreChain is not "unbreakable".** It requires a NIST post-quantum signature (ML-DSA-87, FIPS 204) that Shor's algorithm does not break. ML-DSA is young: well studied, but with far less time in the field than elliptic curves.
+- **The EVM lane is classic-only.** QoreChain gates every EVM transaction behind a hybrid-signed authorisation window, but the EVM transaction itself carries a secp256k1 signature. The survivor record lives there, so it is a public pointer to your proof; the proof is your native hybrid transaction.
+- **Act 2's attacker is our server.** It holds the demo account's classic key to simulate "the classic key has been broken". The refusal is Diana's.
+- The survivors counter reads `SurvivorRegistry` events and leaves out our own test account; it counts wallets, not people.
+- Testnet only (Diana). Test QOR has no value.
+
+## Credits
+
+- QoreChain: Diana testnet, `create-qorechain-dapp`, `@qorechain/sdk`, `@qorechain/qorex-types`, `@qorechain/qoresign`, QoreX.
+- Fonts: Pixelify Sans and IBM Plex Mono (via Fontsource). Pixel art drawn for this project.
+- Built with help from **Claude (Anthropic)** as a coding assistant: it wrote much of the code and tests with me, under my direction and review. Every chain result shown in the app and in this README comes from the real network.
+
+MIT licensed. See [LICENSE](LICENSE).
