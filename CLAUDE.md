@@ -149,13 +149,23 @@ Colour always matches meaning: lime is never used for an attack; orange is never
 - **Evidence box:** teal-bordered monospace box: network name, the exact response, tx hash linking to the chain record.
 - **Buttons:** chunky, with a darker 3–4px bottom edge so they look pressable. One lime primary button per screen; the wallet button is off-white.
 - **Act nav:** floating bottom bar "1 · break", "2 · try", "3 · protect", showing the current act.
+- **Game frame (console):** every screen sits in one framed console with a header bar: pixel logo `q-day live` on the left; act counter (`act 1/3`) and a status pill on the right (`local simulation`, later `diana testnet`). The screen area has the dot grid.
+- **Inventory cell:** the item slot, drawn as a square cell with a bevel inside the inner frame (light top-left, shade bottom-right). Art is large (~96px on laptop). Under the art, small **item cells** show a stack counter (coin `×100`); the counter bumps when it changes.
+- **Dialogue box (story only):** RPG text box with a `guide` speaker tag, one line at a time. Rules: a **show all** button (remembered for the visit); keyboard next via the next button (Enter/Space) or → anywhere; actions on screen are never blocked by unread lines; **proof never goes in a dialogue box**. Keys, hashes, chain/ledger responses and curve parameters live in always-visible panels.
+- **Panel:** plain framed box with a small muted pixel title, used for proof (keys, ledger log, curve parameters, evidence).
+- **Block progress:** 24-segment pixel bar for real progress only.
+- **Key digits:** 8 hex tiles. While searching they show the real search bound; when found they lock in left to right.
+- **Stage (phones):** the two cells plus the act caption stay pinned at the top while the user scrolls, in compact form, so the big moment is always on screen.
+- **Dot grid:** 2px dots every 16px at 4% of `--text`, only inside the console screen. Must stay faint: every text colour keeps AA contrast on a dot (worst case `--muted` 5.97:1).
+- **Notched corners:** every rectangular box (console, cells, item cells, panels, dialogue, evidence, buttons, nav, progress, digit tiles) uses the same 2-step pixel stair (`--notch`, 3px; 2px on small parts) via the shared `.px` / `.box` classes. Pills and the survived badge are the only round shapes. Focus rings on clipped elements are drawn inside the element.
 - No gradients, glows, glassmorphism, 3D coins or generic "Web3" styling.
 
 **Motion**
 
-- Act 1: key digits tick in as the real recovery runs; the left shackle pops open only when recovery finishes; coins drain step by step.
+- Act 1: key digits tick in as the real recovery runs; the left shackle pops open only when recovery finishes; a subtle screen shake (±2px, ~0.3s) when the lock breaks; coins hop from the wallet cell to the attacker cell, only after the ledger accepted each transfer.
 - Act 2: the second lock gives a short shake; the badge drops in only after Diana's real response arrives.
-- Respect `prefers-reduced-motion` (instant state changes instead).
+- Blinking (the "press start" ▶, the next ▶) is a soft fade, never a hard flash.
+- Respect `prefers-reduced-motion`: shake, blinking, coin flights and digit lock-in are fully off (instant state changes instead).
 
 **States (never fake)**
 
@@ -166,19 +176,19 @@ Colour always matches meaning: lime is never used for an attack; orange is never
 **Copy & UX**
 
 - First screen: "watch a wallet get broken. then watch qorechain stop it." + one lime "start" button.
-- Plain words first, technical detail one tap away. One action per screen. Clear "next".
+- Plain words first, technical *explanations* one tap away; proof is always visible, never behind a click. One action per screen. Clear "next".
 - Mobile-first; works on a phone and a laptop. Keyboard accessible, visible focus, AA contrast, axe-clean.
 
 ## 8. Build plan
 
 | Day | Goal |
 |---|---|
-| Thu 27 Nov | Scaffold repo, ecc-lab + Act 1 with tests, design tokens. Clinic 16:30 UTC (Act 2 question). |
-| Fri 28 Nov | Act 2 on Diana (adapter + real response). |
-| Sat 29 Nov | Act 3 with QoreX + contract deploy + recording. |
-| Sun 30 Nov | Deploy online, error states, mobile, accessibility. **Feature freeze at end of day.** |
-| Mon 1 Dec | README, screenshots, cover image. |
-| Tue 2 Dec | Video (≤3 min) and submit. |
+| Fri 27 Nov | Scaffold repo, ecc-lab + Act 1 with tests, design tokens, UI polish pass. Clinic 16:30 UTC (Act 2 question). |
+| Sat 28 Nov | Act 2 on Diana (adapter + real response). |
+| Sun 29 Nov | Act 3 with QoreX + contract deploy + recording. |
+| Mon 30 Nov | Go live (Vercel + Render), error states, mobile, accessibility. **Feature freeze at end of day.** |
+| Tue 1 Dec | Polish, README, screenshots, cover image. |
+| Wed 2 Dec | Video (≤3 min) and submit. |
 
 **Must have:** Acts 1–3 working, live public link, mobile layout, clear errors, accessibility check, README, video.
 **Nice to have:** survivors counter, share card.
