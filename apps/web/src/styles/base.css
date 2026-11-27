@@ -30,15 +30,12 @@ h3 {
 }
 
 h1 {
-  font-size: clamp(28px, 7vw, 44px);
+  font-size: clamp(28px, 6.5vw, 48px);
+  letter-spacing: 0.01em;
 }
 
 h2 {
-  font-size: 22px;
-}
-
-h3 {
-  font-size: 17px;
+  font-size: 20px;
 }
 
 p {
@@ -56,7 +53,7 @@ code,
 }
 
 :focus-visible {
-  outline: var(--focus-ring);
+  outline: 3px solid var(--teal);
   outline-offset: 3px;
 }
 
@@ -80,24 +77,37 @@ code,
   border: 0;
 }
 
-.page {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: var(--space-5) var(--space-4) calc(var(--nav-height) + var(--space-6));
-}
-
 .break-all {
   overflow-wrap: anywhere;
 }
 
+/* Disclosure: pixel triangle, no default marker. Only for explanations, never for proof. */
 details > summary {
+  list-style: none;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
   font-family: var(--font-pixel);
   text-transform: lowercase;
+  font-size: 16px;
   color: var(--muted);
   padding: var(--space-2) 0;
+  min-height: 44px;
 }
-
+details > summary::-webkit-details-marker {
+  display: none;
+}
+details > summary::before {
+  content: "";
+  width: 8px;
+  height: 10px;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+details[open] > summary::before {
+  rotate: 90deg;
+}
 details > summary:hover {
   color: var(--text);
 }
@@ -105,20 +115,20 @@ details > summary:hover {
 dl.kv {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: var(--space-1) var(--space-3);
-  margin: var(--space-2) 0;
+  gap: 6px var(--space-3);
+  margin: 0;
   font-size: 13px;
 }
-
 dl.kv dt {
   color: var(--muted);
 }
-
 dl.kv dd {
   margin: 0;
   overflow-wrap: anywhere;
 }
 
+/* Reduced motion: every CSS animation ends instantly in its final state. JS-driven motion
+   (coin flights, digit lock-in, shake) checks prefers-reduced-motion and is skipped. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

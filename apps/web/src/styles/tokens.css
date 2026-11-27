@@ -17,13 +17,24 @@
   --lime-edge: #8aa834;
   --orange-edge: #b34a33;
   --text-edge: #9aa59d;
-  --surface-edge: #0c110f;
+  --surface-edge: #050807;
+
+  /* Bevel light/shade for inventory cells. */
+  --bevel-light: #5d6862;
+  --bevel-shade: #0e1311;
+
+  /* Faint dot grid on the console screen: 2px dots, 16px apart, 4% of --text.
+     Darkest text over a dot still passes AA (checked: --muted on a dot = 5.97:1, on --surface 5.63:1). */
+  --dot-colour: rgba(232, 238, 233, 0.04);
+  --dot-grid: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Crect width='2' height='2' fill='%23E8EEE9' fill-opacity='0.04'/%3E%3C/svg%3E");
+
+  /* Notched pixel corners: every rectangular box uses the same 2-step stair. */
+  --notch: 3px;
 
   --font-pixel: "Pixelify Sans", ui-monospace, monospace;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --radius-pill: 999px;
-  --radius-box: 6px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -31,5 +42,4 @@
   --space-5: 24px;
   --space-6: 32px;
   --nav-height: 64px;
-  --focus-ring: 3px solid var(--teal);
 }

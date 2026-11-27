@@ -1,24 +1,49 @@
 import { useState } from "react";
-import { ActNav, type ActId } from "./components/ui.js";
+import { StoryProvider } from "./components/Dialogue.js";
+import { ActNav, GameFrame, Pill, type ActId } from "./components/ui.js";
 import { Act1 } from "./screens/Act1.js";
 import { Intro } from "./screens/Intro.js";
 import { NotBuiltYet } from "./screens/NotBuiltYet.js";
+
+const META: Record<ActId, JSX.Element | undefined> = {
+  intro: undefined,
+  act1: (
+    <>
+      <span>act 1/3</span>
+      <Pill tone="muted">local simulation</Pill>
+    </>
+  ),
+  act2: (
+    <>
+      <span>act 2/3</span>
+      <Pill tone="muted">not built yet</Pill>
+    </>
+  ),
+  act3: (
+    <>
+      <span>act 3/3</span>
+      <Pill tone="muted">not built yet</Pill>
+    </>
+  ),
+};
 
 export function App(): JSX.Element {
   const [screen, setScreen] = useState<ActId>("intro");
 
   return (
-    <>
-      <a className="skip-link" href="#content">
+    <StoryProvider>
+      <a className="skip-link px" href="#content">
         skip to content
       </a>
-      <div id="content">
-        {screen === "intro" && <Intro onStart={() => setScreen("act1")} />}
-        {screen === "act1" && <Act1 onNext={() => setScreen("act2")} />}
-        {screen === "act2" && <NotBuiltYet act="act2" />}
-        {screen === "act3" && <NotBuiltYet act="act3" />}
-      </div>
+      <GameFrame meta={META[screen]}>
+        <div id="content">
+          {screen === "intro" && <Intro onStart={() => setScreen("act1")} />}
+          {screen === "act1" && <Act1 onNext={() => setScreen("act2")} />}
+          {screen === "act2" && <NotBuiltYet act="act2" />}
+          {screen === "act3" && <NotBuiltYet act="act3" />}
+        </div>
+      </GameFrame>
       {screen !== "intro" && <ActNav current={screen} onSelect={setScreen} />}
-    </>
+    </StoryProvider>
   );
 }

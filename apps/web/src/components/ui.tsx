@@ -1,5 +1,16 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
-import { PixelIcon } from "./PixelIcon.js";
+import {
+  createContext,
+  forwardRef,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ButtonHTMLAttributes,
+  type ReactNode,
+} from "react";
+import { PixelIcon, type IconName, type Tone } from "./PixelIcon.js";
+import { prefersReducedMotion } from "../lib/motion.js";
 
 /* ---------- Pill ---------- */
 
@@ -15,14 +26,53 @@ export type ButtonVariant = "primary" | "attack" | "wallet" | "quiet";
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
+  small?: boolean;
+  /** Pixel ▶ after the label (decorative). `blink` = subtle "press start" blink. */
+  arrow?: boolean | "blink";
 }
 
 /** One lime `primary` per screen. `attack` is orange; `wallet` is off-white. */
-export function Button({ variant = "quiet", className = "", type = "button", ...rest }: ButtonProps) {
-  return <button type={type} className={`btn btn--${variant} ${className}`} {...rest} />;
+export function Button({ variant = "quiet", small, arrow, className = "", type = "button", children, ...rest }: ButtonProps) {
+  return (
+    <button type={type} className={`btn px btn--${variant} ${small ? "btn--small" : ""} ${className}`} {...rest}>
+      {children}
+      {arrow && <span className={`btn__arrow ${arrow === "blink" ? "btn__arrow--blink" : ""}`} aria-hidden="true" />}
+    </button>
+  );
 }
 
-/* ---------- Item slot ---------- */
+/* ---------- Console (game frame) + shake ---------- */
+
+const ShakeCtx = createContext<() => void>(() => {});
+/** Subtle screen shake. Does nothing with reduced motion. */
+export const useShake = () => useContext(ShakeCtx);
+
+export function GameFrame({ meta, children }: { meta?: ReactNode; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const shake = useCallback(() => {
+    const el = ref.current;
+    if (!el || prefersReducedMotion()) return;
+    el.classList.remove("shake");
+    void el.offsetWidth; // restart the animation
+    el.classList.add("shake");
+  }, []);
+  return (
+    <ShakeCtx.Provider value={shake}>
+      <div ref={ref} className="console box" onAnimationEnd={(e) => e.currentTarget.classList.remove("shake")}>
+        <header className="console__bar">
+          <span className="console__logo">
+            <PixelIcon name="lock-closed" tone="lime" size={18} />
+            q-day live
+          </span>
+          {meta && <span className="console__meta">{meta}</span>}
+        </header>
+        <div className="console__screen">{children}</div>
+      </div>
+    </ShakeCtx.Provider>
+  );
+}
+
+/* ---------- Inventory cell (item slot) ---------- */
 
 export interface ItemSlotProps {
   title: string;
@@ -32,24 +82,68 @@ export interface ItemSlotProps {
   badge?: boolean;
   /** Grey "unavailable" state. */
   dimmed?: boolean;
+  /** Small item cells under the art (e.g. a coin stack). */
+  items?: ReactNode;
   status?: ReactNode;
   children: ReactNode;
   className?: string;
 }
 
-export function ItemSlot({ title, variant = "classic", badge, dimmed, status, children, className = "" }: ItemSlotProps) {
+export function ItemSlot({ title, variant = "classic", badge, dimmed, items, status, children, className = "" }: ItemSlotProps) {
   return (
-    <section className={`slot slot--${variant} ${dimmed ? "slot--dimmed" : ""} ${className}`} aria-label={title}>
+    <div className={`slot-wrap ${className}`}>
       {badge && (
         <span className="slot__badge">
           <PixelIcon name="badge" tone="dark" size={22} label="held" />
         </span>
       )}
-      <div className="slot__inner">
-        <h3 className="slot__title">{title}</h3>
-        <div className="slot__art">{children}</div>
-        {status && <div className="slot__status">{status}</div>}
-      </div>
+      <section className={`slot box slot--${variant} ${dimmed ? "slot--dimmed" : ""}`} aria-label={title}>
+        <div className="slot__inner box">
+          <h2 className="slot__title">{title}</h2>
+          <div className="slot__art">{children}</div>
+          {items && <div className="slot__items">{items}</div>}
+          {status && <div className="slot__status">{status}</div>}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/** Inventory sub-cell: an icon with a stack counter, e.g. coin ×100. */
+export const ItemCell = forwardRef<HTMLSpanElement, { icon: IconName; tone?: Tone; count: number; label: string; alert?: boolean }>(
+  function ItemCell({ icon, tone = "neutral", count, label, alert }, ref) {
+    const [bump, setBump] = useState(false);
+    const prev = useRef(count);
+    useEffect(() => {
+      if (prev.current !== count) {
+        prev.current = count;
+        setBump(true);
+      }
+    }, [count]);
+    return (
+      <span
+        ref={ref}
+        className={`itemcell box ${alert ? "itemcell--orange" : ""} ${bump ? "itemcell--bump" : ""}`}
+        onAnimationEnd={() => setBump(false)}
+        role="img"
+        aria-label={`${label}: ${count}`}
+      >
+        <PixelIcon name={icon} tone={tone} size={22} />
+        <span className="itemcell__count" aria-hidden="true">
+          ×{count}
+        </span>
+      </span>
+    );
+  },
+);
+
+/* ---------- Panel ---------- */
+
+export function Panel({ title, children, className = "" }: { title?: string; children: ReactNode; className?: string }) {
+  return (
+    <section className={`panel box ${className}`} aria-label={title}>
+      {title && <h2 className="panel__title">{title}</h2>}
+      {children}
     </section>
   );
 }
@@ -59,7 +153,7 @@ export function ItemSlot({ title, variant = "classic", badge, dimmed, status, ch
 export interface EvidenceBoxProps {
   /** e.g. "qorechain-diana", or "local simulation". */
   network: string;
-  /** `simulated` uses a muted dashed frame so nothing local looks like chain evidence. */
+  /** `simulated` uses a dotted grey frame so nothing local looks like chain evidence. */
   simulated?: boolean;
   /** The exact response, shown verbatim. */
   response?: unknown;
@@ -70,14 +164,14 @@ export interface EvidenceBoxProps {
 
 export function EvidenceBox({ network, simulated, response, txHash, txUrl, children }: EvidenceBoxProps) {
   return (
-    <figure className={`evidence ${simulated ? "evidence--simulated" : ""}`}>
+    <figure className={`evidence box ${simulated ? "evidence--simulated" : ""}`}>
       <figcaption className="evidence__head">
         <span>network: {network}</span>
-        {simulated && <span className="evidence__tag">simulation · not a blockchain</span>}
+        {simulated && <Pill tone="muted">simulation · not a blockchain</Pill>}
       </figcaption>
       {children}
       {response !== undefined && (
-        <pre className="evidence__response" tabIndex={0} aria-label="exact response">
+        <pre className="evidence__response px" tabIndex={0} aria-label="exact response">
           {typeof response === "string" ? response : JSON.stringify(response, bigintReplacer, 2)}
         </pre>
       )}
@@ -99,6 +193,64 @@ export function EvidenceBox({ network, simulated, response, txHash, txUrl, child
 
 function bigintReplacer(_key: string, value: unknown): unknown {
   return typeof value === "bigint" ? value.toString() : value;
+}
+
+/* ---------- Segmented progress ---------- */
+
+export function BlockProgress({ value, label }: { value: number; label: string }) {
+  const pct = Math.max(0, Math.min(100, Math.round(value)));
+  const on = Math.round((pct / 100) * 24);
+  return (
+    <div className="blocks box" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+      {Array.from({ length: 24 }, (_, i) => (
+        <i key={i} className={i < on ? "on" : ""} />
+      ))}
+    </div>
+  );
+}
+
+/* ---------- Key digits: 8 hex tiles ---------- */
+
+/**
+ * While searching, tiles show the real lower bound of the search (keys below it are ruled out).
+ * When found, tiles lock into the recovered key left to right (instantly with reduced motion).
+ */
+export function KeyDigits({ value, found }: { value: bigint; found: boolean }) {
+  const text = value.toString(16).padStart(8, "0");
+  const lastSearched = useRef(text);
+  const [locked, setLocked] = useState(found && prefersReducedMotion() ? 8 : 0);
+  useEffect(() => {
+    if (!found) {
+      lastSearched.current = text;
+      setLocked(0);
+      return;
+    }
+    if (prefersReducedMotion()) {
+      setLocked(8);
+      return;
+    }
+    let i = 0;
+    const id = setInterval(() => {
+      i++;
+      setLocked(i);
+      if (i >= 8) clearInterval(id);
+    }, 70);
+    return () => clearInterval(id);
+  }, [found, text]);
+  const shown = found ? [...text].map((d, i) => (i < locked ? d : lastSearched.current[i] ?? "0")) : [...text];
+  return (
+    <span className={`digits ${found ? "" : "digits--searching"}`}>
+      <span className="visually-hidden">0x{text}</span>
+      <span className="digits__prefix" aria-hidden="true">
+        0x
+      </span>
+      {shown.map((d, i) => (
+        <span key={i} className={`digit px ${found && i < locked ? "digit--locked" : ""}`} aria-hidden="true">
+          {d}
+        </span>
+      ))}
+    </span>
+  );
 }
 
 /* ---------- Pixel spinner ---------- */
@@ -128,13 +280,13 @@ const ACTS: { id: Exclude<ActId, "intro">; label: string }[] = [
 
 export function ActNav({ current, onSelect }: { current: ActId; onSelect: (id: ActId) => void }) {
   return (
-    <nav className="actnav" aria-label="acts">
+    <nav className="actnav box" aria-label="acts">
       <ol>
         {ACTS.map((a) => (
           <li key={a.id}>
             <button
               type="button"
-              className="actnav__item"
+              className="actnav__item px"
               aria-current={current === a.id ? "step" : undefined}
               onClick={() => onSelect(a.id)}
             >

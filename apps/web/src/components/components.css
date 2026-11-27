@@ -1,16 +1,130 @@
-/* ---------- Pill ---------- */
+/* =====================================================================
+   Notched pixel corners (one shape, used everywhere a box is drawn).
+   `.px` clips an element to a 2-step stair at each corner.
+   `.box` draws a framed box: the element is the frame colour, ::before is
+   the fill, inset by --bw and clipped with the same stair, so the frame
+   follows the stairs exactly. Pills and the badge are the only round shapes.
+   ===================================================================== */
+.px,
+.box,
+.box::before {
+  --n: var(--notch);
+  --ext: 0px;
+  clip-path: polygon(
+    calc(var(--n) * 2) 0,
+    calc(100% - var(--n) * 2) 0,
+    calc(100% - var(--n) * 2) var(--n),
+    calc(100% - var(--n)) var(--n),
+    calc(100% - var(--n)) calc(var(--n) * 2),
+    100% calc(var(--n) * 2),
+    100% calc(100% + var(--ext) - var(--n) * 2),
+    calc(100% - var(--n)) calc(100% + var(--ext) - var(--n) * 2),
+    calc(100% - var(--n)) calc(100% + var(--ext) - var(--n)),
+    calc(100% - var(--n) * 2) calc(100% + var(--ext) - var(--n)),
+    calc(100% - var(--n) * 2) calc(100% + var(--ext)),
+    calc(var(--n) * 2) calc(100% + var(--ext)),
+    calc(var(--n) * 2) calc(100% + var(--ext) - var(--n)),
+    var(--n) calc(100% + var(--ext) - var(--n)),
+    var(--n) calc(100% + var(--ext) - var(--n) * 2),
+    0 calc(100% + var(--ext) - var(--n) * 2),
+    0 calc(var(--n) * 2),
+    var(--n) calc(var(--n) * 2),
+    var(--n) var(--n),
+    calc(var(--n) * 2) var(--n)
+  );
+}
+
+.box {
+  --frame: var(--slot-outer);
+  --fill: var(--surface);
+  --bw: 2px;
+  --pad: var(--space-4);
+  position: relative;
+  isolation: isolate;
+  background: var(--frame);
+  padding: calc(var(--bw) + var(--pad));
+}
+.box::before {
+  content: "";
+  position: absolute;
+  inset: var(--bw);
+  background: var(--fill);
+  z-index: -1;
+}
+
+/* ---------- Console (the game screen) ---------- */
+.console {
+  --frame: var(--slot-outer);
+  --fill: var(--bg);
+  --bw: 3px;
+  --pad: 0px;
+  --notch: 4px;
+  max-width: 1120px;
+  margin: var(--space-3) auto calc(var(--nav-height) + var(--space-6));
+}
+.console::before {
+  background: var(--bg) var(--dot-grid);
+}
+.console__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 3px solid var(--slot-outer);
+  background: var(--surface);
+  min-height: 52px;
+}
+.console__logo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-pixel);
+  font-weight: 600;
+  font-size: 18px;
+  text-transform: lowercase;
+  color: var(--text);
+}
+.console__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  font-size: 12px;
+  color: var(--muted);
+}
+.console__screen {
+  padding: var(--space-5) var(--space-4) var(--space-6);
+}
+@media (min-width: 720px) {
+  .console {
+    margin-top: var(--space-5);
+    width: calc(100% - 48px);
+  }
+  .console__screen {
+    padding: var(--space-6) var(--space-6) var(--space-6);
+  }
+}
+@media (max-width: 719px) {
+  .console {
+    margin-left: 6px;
+    margin-right: 6px;
+  }
+}
+
+/* ---------- Pill (round on purpose: the one round tag shape) ---------- */
 .pill {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  padding: 2px 10px;
+  padding: 3px 10px;
   border-radius: var(--radius-pill);
   background: var(--surface);
   border: 1px solid currentColor;
   font-family: var(--font-mono);
-  font-size: 12px;
-  line-height: 1.6;
-  white-space: nowrap;
+  font-size: 12.5px;
+  line-height: 1.5;
 }
 .pill--neutral { color: var(--text); border-color: var(--slot-inner); }
 .pill--lime { color: var(--lime); }
@@ -21,18 +135,22 @@
 /* ---------- Button ---------- */
 .btn {
   --edge: var(--surface-edge);
+  --ext: 4px; /* clip area includes the 4px bottom edge */
+  --focus-ring: var(--bg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
   font-family: var(--font-pixel);
-  font-size: 18px;
+  font-size: 19px;
   font-weight: 600;
   text-transform: lowercase;
-  min-height: 48px;
-  padding: 10px 22px;
+  min-height: 50px;
+  padding: 10px 24px;
+  margin-bottom: 4px;
   border: 0;
-  border-radius: 4px;
   cursor: pointer;
   box-shadow: 0 4px 0 var(--edge);
-  transform: translateY(0);
-  transition: transform 60ms steps(1), box-shadow 60ms steps(1);
   color: var(--bg);
 }
 .btn:active:not(:disabled) {
@@ -43,80 +161,183 @@
   cursor: not-allowed;
   opacity: 0.55;
 }
+/* Outline is drawn inside (the notch clip would hide an outside ring). */
+.btn:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: -7px;
+}
 .btn--primary { background: var(--lime); --edge: var(--lime-edge); }
 .btn--attack { background: var(--orange); --edge: var(--orange-edge); }
 .btn--wallet { background: var(--text); --edge: var(--text-edge); }
 .btn--quiet {
-  background: var(--surface);
+  background: var(--slot-outer);
   color: var(--text);
-  border: 1px solid var(--slot-outer);
-  --edge: #000;
+  --edge: var(--surface-edge);
+  --focus-ring: var(--teal);
+}
+.btn--small {
+  min-height: 40px;
+  font-size: 16px;
+  padding: 6px 14px;
+}
+.btn__arrow {
+  display: inline-block;
+  width: 8px;
+  height: 12px;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .btn__arrow--blink {
+    animation: soft-blink 1.4s steps(2, jump-none) infinite;
+  }
+}
+@keyframes soft-blink {
+  0%, 60% { opacity: 1; }
+  80% { opacity: 0.35; }
+  100% { opacity: 1; }
 }
 
-/* ---------- Item slot (double bevelled frame: 3px outer, 2px inner) ---------- */
-.slot {
-  --outer: var(--slot-outer);
-  --inner: var(--slot-inner);
+/* ---------- Inventory cell (item slot): double bevelled frame ---------- */
+.slot-wrap {
   position: relative;
-  background: var(--surface);
-  border: 3px solid var(--outer);
-  border-top-color: color-mix(in srgb, var(--outer), #fff 14%);
-  border-left-color: color-mix(in srgb, var(--outer), #fff 14%);
-  padding: 4px;
+  padding-top: 0;
 }
-.slot--safe { --outer: var(--slot-safe-outer); --inner: var(--slot-safe-inner); }
+.slot {
+  --frame: var(--slot-outer);
+  --fill: var(--bg);
+  --bw: 3px;
+  --pad: 3px;
+  height: 100%;
+}
+.slot--safe {
+  --frame: var(--slot-safe-outer);
+}
 .slot__inner {
-  border: 2px solid var(--inner);
-  border-bottom-color: color-mix(in srgb, var(--inner), #000 30%);
-  border-right-color: color-mix(in srgb, var(--inner), #000 30%);
-  padding: var(--space-4);
+  --frame: var(--slot-inner);
+  --fill: var(--surface);
+  --bw: 2px;
+  --pad: var(--space-4);
+  height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--space-3);
-  height: 100%;
 }
-.slot__title { margin: 0; font-size: 16px; text-align: center; }
+.slot--safe .slot__inner {
+  --frame: var(--slot-safe-inner);
+}
+/* bevel: light top-left, shade bottom-right, inside the inner frame */
+.slot__inner::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  pointer-events: none;
+  box-shadow: inset 2px 2px 0 var(--bevel-light), inset -2px -2px 0 var(--bevel-shade);
+  clip-path: inherit;
+}
+.slot__title {
+  margin: 0;
+  font-size: 16px;
+  text-align: center;
+}
 .slot__art {
+  --art: 96px;
   display: flex;
   align-items: flex-end;
   justify-content: center;
   gap: var(--space-3);
-  min-height: 72px;
   flex-wrap: wrap;
+  min-height: calc(var(--art) * 14 / 12);
 }
-.slot__status { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: center; }
+.slot__art > svg,
+.slot__art > span > svg {
+  width: var(--art);
+  height: auto;
+}
+.slot__items {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: center;
+}
+.slot__status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: center;
+}
 .slot__badge {
   position: absolute;
-  top: -18px;
+  top: -16px;
   left: 50%;
   translate: -50% 0;
-  width: 36px;
-  height: 36px;
+  z-index: 2;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   background: var(--lime);
   display: grid;
   place-items: center;
-  animation: badge-drop 380ms steps(6) both;
 }
-.slot--dimmed { filter: grayscale(1); opacity: 0.55; }
-
+@media (prefers-reduced-motion: no-preference) {
+  .slot__badge {
+    animation: badge-drop 380ms steps(6) both;
+  }
+}
+.slot--dimmed {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
 @keyframes badge-drop {
   from { transform: translateY(-24px); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
 }
 
+/* Small inventory sub-cell with a stack counter (e.g. coin ×100). */
+.itemcell {
+  --frame: var(--slot-outer);
+  --fill: var(--bg);
+  --bw: 2px;
+  --pad: 6px;
+  --notch: 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 88px;
+}
+.itemcell svg {
+  width: 22px;
+  height: auto;
+}
+.itemcell__count {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.itemcell--orange .itemcell__count { color: var(--orange); }
+@media (prefers-reduced-motion: no-preference) {
+  .itemcell--bump { animation: bump 240ms steps(3); }
+}
+@keyframes bump {
+  50% { transform: translateY(-3px); }
+}
+
 /* ---------- Evidence box ---------- */
 .evidence {
+  --frame: var(--teal);
+  --fill: var(--surface);
+  --bw: 2px;
   margin: 0;
-  border: 2px solid var(--teal);
-  border-radius: var(--radius-box);
-  background: var(--surface);
-  padding: var(--space-3) var(--space-4);
   font-family: var(--font-mono);
   font-size: 13px;
 }
-.evidence--simulated { border-style: dashed; border-color: var(--muted); }
+/* Simulated: dotted grey frame, never teal, so nothing local looks like chain evidence. */
+.evidence--simulated {
+  --frame: transparent;
+  background: var(--surface)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect width='2' height='2' fill='%2389978D'/%3E%3Crect x='2' y='2' width='2' height='2' fill='%2389978D'/%3E%3C/svg%3E");
+}
 .evidence__head {
   display: flex;
   flex-wrap: wrap;
@@ -125,14 +346,11 @@
   color: var(--teal);
   margin-bottom: var(--space-2);
 }
-.evidence--simulated .evidence__head { color: var(--muted); }
-.evidence__tag {
-  font-size: 11px;
-  border: 1px solid currentColor;
-  border-radius: var(--radius-pill);
-  padding: 0 8px;
+.evidence--simulated .evidence__head {
+  color: var(--muted);
 }
 .evidence__response {
+  --n: 2px;
   margin: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -141,45 +359,167 @@
   color: var(--text);
   background: var(--bg);
   padding: var(--space-3);
-  border-radius: 4px;
 }
-.evidence__tx { margin: var(--space-2) 0 0; }
+.evidence__response:focus-visible {
+  outline-offset: -3px;
+}
+.evidence__tx {
+  margin: var(--space-2) 0 0;
+}
+
+/* ---------- Panel (plain framed box for proof and steps) ---------- */
+.panel {
+  --frame: var(--slot-outer);
+  --fill: var(--surface);
+}
+.panel__title {
+  font-size: 15px;
+  color: var(--muted);
+  margin: 0 0 var(--space-3);
+}
+
+/* ---------- Dialogue box (RPG text box) ---------- */
+.dialogue {
+  --frame: var(--text);
+  --fill: var(--bg);
+  --bw: 3px;
+  --pad: var(--space-4);
+  margin-top: 14px;
+}
+.dialogue__speaker {
+  position: absolute;
+  top: 0;
+  left: 18px;
+  z-index: 1;
+  padding: 0 8px;
+  font-family: var(--font-pixel);
+  font-size: 14px;
+  text-transform: lowercase;
+  color: var(--bg);
+  background: var(--text);
+  line-height: 20px;
+}
+.dialogue__lines {
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+  line-height: 1.6;
+  min-height: 3.2em;
+}
+.dialogue__lines li + li {
+  margin-top: var(--space-2);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dialogue__lines li:last-child {
+    animation: line-in 220ms steps(4) both;
+  }
+}
+@keyframes line-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+.dialogue__controls {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  min-height: 44px;
+}
+.dialogue__hint {
+  margin-right: auto;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ---------- Segmented block progress bar ---------- */
+.blocks {
+  --frame: var(--slot-outer);
+  --fill: var(--bg);
+  --bw: 2px;
+  --pad: 3px;
+  --notch: 2px;
+  display: grid;
+  grid-template-columns: repeat(24, 1fr);
+  gap: 2px;
+  margin: var(--space-3) 0;
+}
+.blocks > i {
+  height: 14px;
+  background: var(--slot-outer);
+  opacity: 0.45;
+}
+.blocks > i.on {
+  background: var(--orange);
+  opacity: 1;
+}
+
+/* ---------- Key digits (8 hex tiles) ---------- */
+.digits {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.digits__prefix {
+  color: var(--muted);
+  margin-right: 2px;
+}
+.digit {
+  --n: 2px;
+  display: inline-grid;
+  place-items: center;
+  width: 1.55em;
+  height: 1.9em;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+.digit--locked {
+  background: var(--orange);
+  color: var(--bg);
+}
+.digits--searching .digit {
+  color: var(--orange);
+}
 
 /* ---------- Pixel spinner ---------- */
 .spinner { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--muted); }
 .spinner__dots { display: inline-flex; gap: 3px; }
-.spinner__dots i {
-  width: 6px;
-  height: 6px;
-  background: var(--muted);
-  animation: blink 900ms steps(1) infinite;
+.spinner__dots i { width: 6px; height: 6px; background: var(--muted); }
+@media (prefers-reduced-motion: no-preference) {
+  .spinner__dots i { animation: dot-step 900ms steps(1) infinite; }
+  .spinner__dots i:nth-child(2) { animation-delay: 300ms; }
+  .spinner__dots i:nth-child(3) { animation-delay: 600ms; }
 }
-.spinner__dots i:nth-child(2) { animation-delay: 300ms; }
-.spinner__dots i:nth-child(3) { animation-delay: 600ms; }
-@keyframes blink { 50% { background: var(--text); } }
+@keyframes dot-step { 50% { background: var(--text); } }
 
 /* ---------- Act nav (floating bottom bar) ---------- */
 .actnav {
+  --frame: var(--slot-outer);
+  --fill: var(--surface);
+  --bw: 2px;
+  --pad: 4px;
   position: fixed;
   left: 50%;
-  bottom: max(12px, env(safe-area-inset-bottom));
+  bottom: max(10px, env(safe-area-inset-bottom));
   translate: -50% 0;
-  z-index: 10;
-  width: min(480px, calc(100% - 24px));
-  background: var(--surface);
-  border: 2px solid var(--slot-outer);
-  border-radius: 10px;
-  box-shadow: 0 4px 0 #000;
+  z-index: 20;
+  width: min(480px, calc(100% - 20px));
 }
 .actnav ol {
   list-style: none;
   margin: 0;
-  padding: 4px;
+  padding: 0;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 4px;
 }
 .actnav__item {
+  --n: 2px;
   width: 100%;
   min-height: 44px;
   font-family: var(--font-pixel);
@@ -188,8 +528,29 @@
   color: var(--muted);
   background: transparent;
   border: 0;
-  border-radius: 6px;
   cursor: pointer;
 }
-.actnav__item:hover { color: var(--text); }
+.actnav__item:hover { color: var(--text); background: var(--bg); }
+.actnav__item:focus-visible { outline-offset: -4px; }
 .actnav__item[aria-current="step"] { color: var(--bg); background: var(--text); }
+.actnav__item[aria-current="step"]:focus-visible { outline-color: var(--bg); }
+
+/* ---------- Coin flight sprites (decorative, JS-driven) ---------- */
+.flying-coin {
+  position: fixed;
+  z-index: 30;
+  pointer-events: none;
+  width: 22px;
+}
+
+/* ---------- Screen shake (subtle; JS adds the class only without reduced motion) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .shake {
+    animation: shake 280ms steps(4);
+  }
+}
+@keyframes shake {
+  25% { transform: translate(-2px, 1px); }
+  50% { transform: translate(2px, -1px); }
+  75% { transform: translate(-1px, 0); }
+}
