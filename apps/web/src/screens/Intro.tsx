@@ -100,32 +100,50 @@ export function Intro({ onStart }: { onStart: () => void }) {
         <Panel title="on diana testnet">
           <dl className="kv">
             <dt>survivor registry</dt>
-            <dd className="mono break-all">{PROOF.contract}</dd>
+            <dd className="mono break-all">
+              {PROOF.contract}
+              <span className="proof-hint">The contract on Diana&rsquo;s EVM that lists every wallet our server verified.</span>
+            </dd>
             <dt>its deploy tx (evm)</dt>
-            <dd className="mono break-all">{short(PROOF.deployTx)}</dd>
+            <dd className="mono break-all">
+              {short(PROOF.deployTx)}
+              <span className="proof-hint">The transaction that created that contract.</span>
+            </dd>
             <dt>hybrid tx via qorex</dt>
             <dd className="mono break-all">
               <a href={`${REST}/cosmos/tx/v1beta1/txs/${PROOF.hybridTx}`} target="_blank" rel="noreferrer">
                 {short(PROOF.hybridTx)}
-              </a>{" "}
-              <span className="muted">tier pqc, ML-DSA-87 verified</span>
+              </a>
+              <span className="proof-hint">
+                Look for &ldquo;code&rdquo;: 0 and, under extension_options, /qorechain.pqc.v1.PQCHybridSignature: the second,
+                post-quantum signature.
+              </span>
             </dd>
             <dt>evm window (hybrid)</dt>
             <dd className="mono break-all">
               <a href={`${REST}/cosmos/tx/v1beta1/txs/${PROOF.windowTx}`} target="_blank" rel="noreferrer">
                 {short(PROOF.windowTx)}
               </a>
+              <span className="proof-hint">
+                Look for MsgOpenEVMWindow carrying the same PQCHybridSignature: even opening the EVM lane takes both keys.
+              </span>
             </dd>
             <dt>act 2 demo account</dt>
             <dd className="mono break-all">
               <a href={`${REST}/qorechain/pqc/v1/account/${PROOF.demo}`} target="_blank" rel="noreferrer">
                 {short(PROOF.demo)}
-              </a>{" "}
-              <span className="muted">its registered post-quantum key</span>
+              </a>
+              <span className="proof-hint">
+                Look for &ldquo;found&rdquo;: true and &ldquo;algorithm_name&rdquo;: &ldquo;dilithium5&rdquo;: its registered
+                ML-DSA-87 key.
+              </span>
             </dd>
             <dt>act 2 refusal</dt>
             <dd className="mono break-all">
-              code 20 · pqc · {short(PROOF.refusedTx)} <span className="muted">(refused before any block)</span>
+              code 20 · pqc · {short(PROOF.refusedTx)}
+              <span className="proof-hint">
+                Refused before any block, so there is no chain page for it; Diana&rsquo;s exact reply is in the evidence doc.
+              </span>
             </dd>
           </dl>
           <p className="landing__more">

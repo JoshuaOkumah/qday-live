@@ -714,3 +714,13 @@
 .survivorcard__actions a {
   text-decoration: none;
 }
+
+/* Landing proof: what to look for, under each link */
+.proof-hint {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
