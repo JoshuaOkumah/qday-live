@@ -12,7 +12,7 @@ async function expectNoAxeViolations(page: Page, where: string) {
 test("act 1: break a tiny wallet end to end, accessible at every step", async ({ page }) => {
   await page.goto("/");
   await expectNoAxeViolations(page, "intro");
-  await page.getByRole("button", { name: "start" }).click();
+  await page.getByRole("button", { name: "start" }).first().click();
 
   await page.getByRole("button", { name: "create wallet" }).click();
   await expect(page.getByRole("img", { name: "demo coins in wallet: 100" })).toBeVisible();
@@ -82,7 +82,7 @@ async function openAct2(page: Page, attack: { status: number; body: unknown }, l
   await page.route("**/api/act2/latest", (r) => r.fulfill({ json: { latest } }));
   await page.route("**/api/act2/attack", (r) => r.fulfill({ status: attack.status, json: attack.body }));
   await page.goto("/");
-  await page.getByRole("button", { name: "start" }).click();
+  await page.getByRole("button", { name: "start" }).first().click();
   await page.getByRole("button", { name: "2 · try" }).click();
   await expect(page.getByRole("heading", { name: "act 2 · try it on qorechain" })).toBeVisible();
 }
@@ -148,7 +148,7 @@ test("act 2: network down shows the grey slot and the last recorded run, labelle
 test("act 2: server asleep with no cached result still links to recorded evidence", async ({ page }) => {
   await page.route("**/api/**", (r) => r.abort("connectionrefused"));
   await page.goto("/");
-  await page.getByRole("button", { name: "start" }).click();
+  await page.getByRole("button", { name: "start" }).first().click();
   await page.getByRole("button", { name: "2 · try" }).click();
   await page.getByRole("button", { name: "attack: send with lock 1 only" }).click();
   await expect(page.getByRole("link", { name: "docs/onchain-evidence.md" })).toBeVisible();
@@ -168,7 +168,7 @@ test("intro: survivors counter shows the chain's number, and nothing when unavai
   await page.unroute("**/api/survivors");
   await page.route("**/api/survivors", (r) => r.fulfill({ status: 503, json: { error: "not-configured" } }));
   await page.reload();
-  await expect(page.getByRole("button", { name: "start" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "start" }).first()).toBeVisible();
   await expect(page.locator(".survivor-count")).toHaveCount(0);
 });
 
@@ -180,7 +180,7 @@ test("act 2: a waking server shows a notice and a labelled past run, never a fak
     await r.fulfill({ json: run() });
   });
   await page.goto("/");
-  await page.getByRole("button", { name: "start" }).click();
+  await page.getByRole("button", { name: "start" }).first().click();
   await page.getByRole("button", { name: "2 · try" }).click();
   await page.getByRole("button", { name: "attack: send with lock 1 only" }).click();
 
@@ -198,7 +198,7 @@ test("every act says what is real: simulation banner on act 1, live banner on ac
   await page.route("**/api/**", (r) => r.fulfill({ status: 503, json: { error: "not-configured" } }));
   await page.goto("/");
   await expect(page.locator(".actbanner")).toHaveCount(0);
-  await page.getByRole("button", { name: "start" }).click();
+  await page.getByRole("button", { name: "start" }).first().click();
   await expect(page.locator(".actbanner--sim")).toHaveText("local simulation · toy key");
   await page.getByRole("button", { name: "2 · try" }).click();
   await expect(page.locator(".actbanner--live")).toHaveText("live · diana testnet");
@@ -216,4 +216,29 @@ test("the opening screen wakes the server: /api/health is requested on first loa
   await page.goto("/");
   await expect(page.getByRole("button", { name: "start" }).first()).toBeVisible();
   await expect.poll(() => pinged).toBeGreaterThan(0);
+});
+
+test("landing: first screen fits without scrolling; sections, proof links and the second start work", async ({ page }) => {
+  await page.route("**/api/**", (r) => r.fulfill({ status: 503, json: {} }));
+  await page.goto("/");
+  const vh = page.viewportSize()!.height;
+  for (const loc of [
+    page.getByRole("region", { name: "classic wallet" }),
+    page.getByRole("region", { name: "qorechain wallet" }),
+    page.getByRole("heading", { level: 1, name: "watch a wallet get broken. then watch qorechain stop it." }),
+    page.getByRole("button", { name: "start" }).first(),
+    page.getByText("takes 2 minutes · no wallet needed until act 3").first(),
+  ]) {
+    const box = (await loc.boundingBox())!;
+    expect(box.y + box.height, "above the fold").toBeLessThanOrEqual(vh);
+  }
+  for (const h of ["what is q-day?", "how it works", "what’s real", "proof"]) {
+    await expect(page.getByRole("heading", { level: 2, name: h })).toBeVisible();
+  }
+  await expect(page.getByRole("link", { name: /F699BE1BF3/ })).toHaveAttribute("href", /cosmos\/tx\/v1beta1\/txs\/F699BE1B/);
+  await expect(page.getByRole("link", { name: "docs/onchain-evidence.md" })).toHaveAttribute("href", /onchain-evidence\.md$/);
+  await expect(page.getByText("made by Joshua, student at FUTO")).toBeVisible();
+  await expectNoAxeViolations(page, "landing");
+  await page.getByRole("button", { name: "start" }).last().click();
+  await expect(page.getByRole("heading", { name: "act 1 · break a wallet" })).toBeVisible();
 });

@@ -67,7 +67,7 @@ async function stubApi(page: Page, verify: unknown, survivorAfter?: unknown) {
 
 async function openAct3(page: Page) {
   await page.goto("/");
-  await page.getByRole("button", { name: "start" }).click();
+  await page.getByRole("button", { name: "start" }).first().click();
   await page.getByRole("button", { name: "3 · protect" }).click();
   await expect(page.getByRole("heading", { name: "act 3 · protect yourself" })).toBeVisible();
 }

@@ -570,3 +570,123 @@
   color: var(--muted);
   font-family: var(--font-mono);
 }
+
+/* ---------- Landing (opening screen) ---------- */
+.hero {
+  /* First screen: vaults, line, start, note. Fits a phone without scrolling. */
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+}
+.hero .vaults--hero {
+  margin: 0 auto var(--space-2);
+}
+.hero h1 {
+  margin: 0 auto;
+}
+@media (max-width: 719px) {
+  .hero .vaults--hero {
+    gap: var(--space-3);
+  }
+  .hero .vaults--hero .slot__art {
+    --art: 52px;
+    flex-wrap: nowrap;
+    gap: var(--space-2);
+  }
+  .hero h1 {
+    font-size: 26px;
+  }
+}
+.landing {
+  max-width: 760px;
+  margin: var(--space-6) auto 0;
+  padding-top: var(--space-5);
+  border-top: 3px solid var(--slot-outer);
+  text-align: left;
+}
+.landing h2 {
+  margin: 0 0 var(--space-3);
+  font-size: 22px;
+}
+.lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--space-2);
+}
+.lines li {
+  padding-left: var(--space-4);
+  border-left: 3px solid var(--slot-outer);
+}
+.howcards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-4);
+}
+.howcards p {
+  margin: var(--space-2) 0 0;
+  font-size: 14px;
+}
+.howcards .slot__art {
+  --art: 64px;
+}
+@media (min-width: 720px) {
+  .howcards {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+.realgrid {
+  margin: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+@media (min-width: 720px) {
+  .realgrid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.realgrid__item {
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface);
+}
+.realgrid__item dt {
+  font-family: var(--font-pixel);
+  text-transform: lowercase;
+  margin-bottom: var(--space-1);
+}
+.realgrid__item dd {
+  margin: 0;
+  font-size: 14px;
+}
+.realgrid__item--sim {
+  border: 2px dashed var(--muted);
+}
+.realgrid__item--live {
+  border: 2px solid var(--teal);
+}
+.realgrid__item--live dt {
+  color: var(--teal);
+}
+.landing__more {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: 13px;
+}
+.intro__start--again {
+  margin-top: var(--space-6);
+}
+.landing__footer {
+  max-width: 760px;
+  margin: var(--space-6) auto 0;
+  padding-top: var(--space-4);
+  border-top: 3px solid var(--slot-outer);
+  font-size: 13px;
+  color: var(--muted);
+  display: grid;
+  gap: 4px;
+}
+.landing__footer p {
+  margin: 0;
+}
