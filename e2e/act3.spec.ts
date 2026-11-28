@@ -95,6 +95,10 @@ test("act 3: protected only after the server's checks, then recorded after the r
   await page.getByRole("button", { name: "send 1 uqor to myself" }).click();
   await expect(page.getByText("survived q-day")).toBeVisible();
   expect(await page.evaluate(() => (window as any).__sentMemo)).toBe("QDAYLIVE v1 n0nce");
+  // Payoff first; the six checks are one tap away.
+  await expect(page.getByRole("heading", { name: "your wallet survives q-day" })).toBeVisible();
+  await expect(page.getByText("protected · all 6 checks passed")).toBeHidden();
+  await page.getByRole("button", { name: "show verification details" }).click();
   await expect(page.getByText("protected · all 6 checks passed")).toBeVisible();
   await expect(page.getByRole("img", { name: "held", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: HASH })).toHaveAttribute("href", /cosmos\/tx\/v1beta1\/txs/);

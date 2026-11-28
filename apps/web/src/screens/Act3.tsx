@@ -109,6 +109,7 @@ export function Act3({ onRestart }: { onRestart: () => void }) {
   const [survivor, setSurvivor] = useState<Survivor | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const pollStarted = useRef(0);
+  const [showDetails, setShowDetails] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -252,17 +253,41 @@ export function Act3({ onRestart }: { onRestart: () => void }) {
         </p>
       </div>
 
+      {isProtected && verify && (
+        <section className="payoff payoff--held" aria-labelledby="act3-payoff">
+          <h2 id="act3-payoff" className="payoff__title payoff__title--badge">
+            <span className="survived" aria-hidden="true">
+              <PixelIcon name="badge" tone="dark" size={22} />
+              survived q-day
+            </span>
+            your wallet survives q-day
+          </h2>
+          <p className="payoff__sub">
+            All 6 checks passed on Diana&rsquo;s own record of your transaction:{" "}
+            <a className="mono break-all" href={verify.txUrl} target="_blank" rel="noreferrer">
+              {verify.tx.txHash.slice(0, 8)}…{verify.tx.txHash.slice(-6)}
+            </a>
+            {survivor?.recording.status === "recorded" ? " · recorded on chain" : ""}
+          </p>
+          <button
+            type="button"
+            className="maths-toggle px"
+            aria-expanded={showDetails}
+            aria-controls="act3-details"
+            onClick={() => setShowDetails((v) => !v)}
+          >
+            {showDetails ? "hide verification details" : "show verification details"}
+          </button>
+          <div id="act3-details" hidden={!showDetails}>
+            <ChecksPanel verify={verify} />
+          </div>
+        </section>
+      )}
+
       <div className="act-grid">
         <div className="act-grid__story">
           {stage === "issue" && issue && <p className="issue-title">{issueCopy(issue).title}</p>}
           <Dialogue key={storyKey} lines={lines} />
-
-          {isProtected && (
-            <p className="survived" role="status">
-              <PixelIcon name="badge" tone="dark" size={22} />
-              survived q-day
-            </p>
-          )}
 
           <div className="actions">
             {stage === "checking" && <PixelSpinner label="looking for qorex…" />}
@@ -321,7 +346,8 @@ export function Act3({ onRestart }: { onRestart: () => void }) {
             </dl>
           </Panel>
 
-          {verify && <ChecksPanel verify={verify} />}
+          {/* A failing check is never hidden behind a toggle. */}
+          {verify && !verify.protected && <ChecksPanel verify={verify} />}
           {verify?.protected && survivor && <RecordPanel survivor={survivor} registry={verify.registry} onRetry={doRetryRecording} />}
         </div>
       </div>

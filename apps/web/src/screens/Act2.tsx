@@ -52,6 +52,14 @@ const STORY: Record<Stage | Outcome, string[]> = {
   ],
 };
 
+/** Payoff first: the result line that leads the screen, set only by Diana's real answer. */
+const PAYOFF: Record<Outcome, [string, string]> = {
+  held: ["qorechain refused it.", "Here's exactly what the network said."],
+  "refused-other": ["qorechain refused it, but not for the post-quantum reason.", "Here's exactly what the network said."],
+  accepted: ["qorechain accepted it.", "We didn't expect that. Here's exactly what the network said."],
+  pending: ["sent. not in a block yet.", "Here's exactly what the network said so far."],
+};
+
 const ERROR_COPY: Record<string, string> = {
   "network-unavailable": "Diana didn't answer, so there is no new result. Below is the last real result we recorded, if any.",
   "server-unreachable": "Our server didn't answer. Free servers sleep; it may take up to a minute to wake. Try again shortly.",
@@ -191,6 +199,16 @@ export function Act2({ onNext }: { onNext: () => void }) {
         </p>
       </div>
 
+      {outcome && run && (
+        <section className={`payoff payoff--${outcome}`} aria-labelledby="act2-payoff">
+          <h2 id="act2-payoff" className="payoff__title">
+            {PAYOFF[outcome][0]}
+          </h2>
+          <p className="payoff__sub">{PAYOFF[outcome][1]}</p>
+          <ChainEvidence run={run} live />
+        </section>
+      )}
+
       <div className="act-grid">
         <div className="act-grid__story">
           <Dialogue key={storyKey + (error?.code ?? "")} lines={storyLines} />
@@ -246,7 +264,7 @@ export function Act2({ onNext }: { onNext: () => void }) {
           )}
           {shown ? (
             <>
-              <ChainEvidence run={shown} live={run !== null && shown === run} />
+              {!(outcome && shown === run) && <ChainEvidence run={shown} live={run !== null && shown === run} />}
               <SentPanel run={shown} />
               <DemoAccountPanel run={shown} />
             </>
