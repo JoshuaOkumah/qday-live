@@ -114,6 +114,15 @@ test("act 3: protected only after the server's checks, then recorded after the r
   // "recorded" appears only once the server reports the receipt.
   await expect(page.getByRole("img", { name: "survivor recorded" })).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText("0x" + "12".repeat(32))).toBeVisible();
+  // Survivor card: real image + prefilled post.
+  const card = page.getByRole("img", { name: /^Survivor card: I survived Q-Day on QoreChain/ });
+  await expect(card).toBeVisible();
+  expect(await card.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1200);
+  const href = decodeURIComponent((await page.getByRole("link", { name: "post on x" }).getAttribute("href"))!);
+  expect(href).toContain("https://x.com/intent/tweet?text=I survived Q-Day on QoreChain");
+  expect(href).toContain("CDCDCDCD…CDCDCD");
+  expect(href).toContain("#BuildBeforeQDay");
+  await expect(page.getByRole("link", { name: "download image" })).toHaveAttribute("download", "i-survived-q-day.png");
   await axe(page, "act 3 protected + recorded");
 });
 
@@ -160,6 +169,14 @@ test("act 3: 'watch a recorded run' replays the real F699BE1B run, labelled reco
   const txLink = page.getByRole("link", { name: /F699BE1B/ }).first();
   await expect(txLink).toHaveAttribute("href", "https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/F699BE1BF3104956D8F2792A82EAD4E9F4E9F97AC7B7FD5DAEEC760C5B660EDD");
   await expect(page.getByRole("link", { name: "A560A3A8…071DF3" })).toHaveAttribute("href", /A560A3A82A9549250E7E86D4D14848AD36B5684E303E7CD20E11D0BD02071DF3$/);
+  // The recorded run's card says "recorded run", never "I survived".
+  const rcard = page.getByRole("img", { name: /^Survivor card, recorded run from 27 Nov 2026/ });
+  await expect(rcard).toBeVisible();
+  expect(await rcard.getAttribute("alt")).not.toMatch(/I survived/i);
+  const rhref = decodeURIComponent((await page.getByRole("link", { name: "post on x" }).getAttribute("href"))!);
+  expect(rhref).toContain("recorded run");
+  expect(rhref).not.toMatch(/I survived/i);
+  expect(rhref).toContain("#BuildBeforeQDay");
   await axe(page, "act 3 recorded run");
 
   // A replay is not the visitor protecting their wallet: no tick for "protect".

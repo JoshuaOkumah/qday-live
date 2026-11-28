@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { getQorexNative } from "@qorechain/qorex-types";
 import { Dialogue } from "../components/Dialogue.js";
+import { SurvivorCard } from "../components/SurvivorCard.js";
 import { SurvivorCount } from "../components/SurvivorCount.js";
 import { PixelIcon } from "../components/PixelIcon.js";
 import { Button, EvidenceBox, ItemSlot, Panel, Pill, PixelSpinner, type PillTone } from "../components/ui.js";
@@ -352,6 +353,7 @@ export function Act3({
               <div id="act3-replay-details" hidden={!showDetails}>
                 <ChecksPanel verify={verify} recorded />
               </div>
+              <SurvivorCard txHash={verify.tx.txHash} qorAddress={verify.tx.signer ?? ""} recordedOn={RECORDED_ACT3.recordedOn} />
             </>
           )}
         </section>
@@ -385,6 +387,7 @@ export function Act3({
           <div id="act3-details" hidden={!showDetails}>
             <ChecksPanel verify={verify} />
           </div>
+          <SurvivorCard txHash={verify.tx.txHash} qorAddress={verify.tx.signer ?? survivor?.qorAddress ?? ""} />
         </section>
       )}
 

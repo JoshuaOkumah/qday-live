@@ -690,3 +690,27 @@
 .landing__footer p {
   margin: 0;
 }
+
+/* Survivor card (share image) */
+.survivorcard {
+  margin: var(--space-2) 0 0;
+  display: grid;
+  gap: var(--space-3);
+  max-width: 600px;
+}
+.survivorcard__img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1200 / 630;
+  border: 3px solid var(--slot-outer);
+  background: var(--bg);
+}
+.survivorcard__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.survivorcard__actions a {
+  text-decoration: none;
+}
