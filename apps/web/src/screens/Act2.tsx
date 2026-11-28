@@ -4,6 +4,8 @@ import { PixelIcon } from "../components/PixelIcon.js";
 import { Button, EvidenceBox, ItemCell, ItemSlot, Panel, Pill, PixelSpinner, type PillTone } from "../components/ui.js";
 import { act2Attack, act2Latest, ApiError, pingHealth, type Act2Run } from "../lib/api.js";
 import { useFocusOnMount } from "../lib/focus.js";
+import { qorify } from "../lib/format.js";
+import { Term } from "../components/Term.js";
 import { recordedAct2Run } from "../data/act2-recorded.js";
 import { useReducedMotion } from "../lib/motion.js";
 
@@ -29,7 +31,7 @@ const STORY: Record<Stage | Outcome, string[]> = {
     "Same attack, real network. This wallet lives on QoreChain's Diana testnet, and it has two locks.",
     "Lock 1 is a classic key, like the one you just watched break. We gave the attacker that key on purpose.",
     "Lock 2 is a post-quantum key (ML-DSA-87) registered on the chain. Shor's algorithm doesn't break it.",
-    "The attacker will try to move 1 uqor using lock 1 only. Diana decides, not us.",
+    "The attacker will try to move 0.000001 QOR (the smallest unit) using lock 1 only. Diana decides, not us.",
   ],
   sending: ["Signed with the classic key only, and sent to Diana. Waiting for the network's answer."],
   result: [],
@@ -185,7 +187,7 @@ export function Act2({ onNext }: { onNext: () => void }) {
                 icon="coin"
                 tone={outcome === "accepted" ? "orange" : "muted"}
                 count={outcome === "accepted" ? 1 : 0}
-                label="uqor taken by attacker"
+                label="transfers taken by attacker"
                 alert={outcome === "accepted"}
               />
             }
@@ -282,7 +284,7 @@ export function Act2({ onNext }: { onNext: () => void }) {
         <summary>how this test works</summary>
         <p>
           Our server holds the demo account&rsquo;s classic secp256k1 key and plays the attacker. It builds a normal{" "}
-          <code>MsgSend</code> of 1 uqor, signs it the way QoreChain&rsquo;s own SDK does (eth_secp256k1, SIGN_MODE_DIRECT),
+          <code>MsgSend</code> of 0.000001 QOR (1 uqor, the smallest unit), signs it the way QoreChain&rsquo;s own SDK does (eth_secp256k1, SIGN_MODE_DIRECT),
           but leaves out the <code>PQCHybridSignature</code> extension that carries the ML-DSA-87 signature. Then it
           broadcasts the bytes to Diana and shows you the reply unchanged.
         </p>
@@ -361,7 +363,7 @@ function SentPanel({ run }: { run: Act2Run }) {
         <dt>to</dt>
         <dd className="mono break-all">{s.to} <span className="muted">(attacker)</span></dd>
         <dt>amount</dt>
-        <dd className="mono">{s.amount}</dd>
+        <dd className="mono">{qorify(s.amount)}</dd>
         <dt>signatures</dt>
         <dd className="mono">{s.signatures}</dd>
         <dt>pq signature</dt>
@@ -389,7 +391,13 @@ function DemoAccountPanel({ run }: { run: Act2Run }) {
         <dt>lock 2 key</dt>
         <dd className="mono">
           {k.registered ? "registered on chain" : "not registered"}
-          {k.algorithm ? ` · ${k.algorithm}${k.algorithm === "dilithium5" ? " (ML-DSA-87)" : ""}` : ""}
+          {k.algorithm ? ` · ${k.algorithm}` : ""}
+          {k.algorithm === "dilithium5" && (
+            <>
+              {" ("}
+              <Term name="ML-DSA-87" />)
+            </>
+          )}
           {k.keyType ? ` · ${k.keyType}` : ""}
           {k.sinceHeight ? ` · since block ${k.sinceHeight}` : ""}
         </dd>

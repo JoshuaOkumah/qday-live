@@ -15,6 +15,8 @@ import {
   type Survivor,
 } from "../lib/api.js";
 import { useFocusOnMount } from "../lib/focus.js";
+import { qorify } from "../lib/format.js";
+import { Term, withTerms } from "../components/Term.js";
 import { RECORDED_ACT3, REPLAY_STEPS } from "../data/act3-recorded.js";
 import { sleep, useReducedMotion } from "../lib/motion.js";
 import { CHAIN_ID, INSTALL_LINKS, classify, connect, sendProtectedTx, waitForQorex, type WalletIssue } from "../lib/wallet.js";
@@ -29,17 +31,17 @@ export const ACT3_REPLAY_CAPTION =
   "Recorded run from 27 Nov 2026: real transactions on Diana, replayed here. Nothing is being sent right now.";
 
 export const ACT3_CAPTION =
-  "Real network, your own wallet. You send 1 uqor to yourself, so it comes straight back; only the small network fee is spent.";
+  "Real network, your own wallet. You send 0.000001 QOR to yourself, so it comes straight back; only the small network fee is spent.";
 
 const STORY: Record<Exclude<Stage, "issue">, string[]> = {
   checking: ["Looking for QoreX, QoreChain's wallet…"],
   ready: [
     "Your turn. Act 2 showed a wallet with two locks. Now give yours the same second lock.",
-    "Connect QoreX and approve one transaction: 1 uqor to yourself. QoreX signs it twice, classic and post-quantum.",
+    "Connect QoreX and approve one transaction: 0.000001 QOR to yourself. QoreX signs it twice, classic and post-quantum.",
     "Then our server reads it back from the chain and checks the second signature is really there.",
   ],
   connecting: ["Asking QoreX to connect. Check the QoreX window."],
-  connected: ["Connected. One transaction: 1 uqor from you, to you, with a memo that ties it to this visit."],
+  connected: ["Connected. One transaction: 0.000001 QOR from you, to you, with a memo that ties it to this visit."],
   preparing: ["Getting a one-time memo for this visit from our server. If it was asleep, this can take up to a minute."],
   signing: ["Approve it in QoreX. QoreX adds the ML-DSA-87 signature, then sends it to Diana."],
   verifying: ["Sent. Now reading it back from Diana and checking every part. This can take a few seconds."],
@@ -313,7 +315,7 @@ export function Act3({ onRestart, onRecordedMode }: { onRestart: () => void; onR
                 <span className="replay__mark" aria-hidden="true">
                   {i < (replay ?? 0) ? "✓" : "·"}
                 </span>
-                {step}
+                {withTerms(qorify(step))}
               </li>
             ))}
           </ol>
@@ -324,7 +326,7 @@ export function Act3({ onRestart, onRecordedMode }: { onRestart: () => void; onR
                 <a className="mono break-all" href={verify.txUrl} target="_blank" rel="noreferrer">
                   {verify.tx.txHash.slice(0, 8)}…{verify.tx.txHash.slice(-6)}
                 </a>
-                {" "}· EVM window{" "}
+                {" "}· <Term name="EVM window" />{" "}
                 <a className="mono break-all" href={RECORDED_ACT3.windowTxUrl} target="_blank" rel="noreferrer">
                   A560A3A8…071DF3
                 </a>
@@ -398,7 +400,7 @@ export function Act3({ onRestart, onRecordedMode }: { onRestart: () => void; onR
             {stage === "connecting" && <PixelSpinner label="waiting for qorex…" />}
             {stage === "connected" && (
               <Button variant="primary" arrow onClick={doSend}>
-                send 1 uqor to myself
+                send 0.000001 QOR to myself
               </Button>
             )}
             {stage === "preparing" && <PixelSpinner label="preparing… (waking our server if it was asleep)" />}
@@ -535,10 +537,10 @@ function ChecksPanel({ verify, recorded }: { verify: Act3Verify; recorded?: bool
               {c.pass ? "✓" : "✗"}
             </span>
             <span className="check__label">
-              {c.label}
+              {withTerms(qorify(c.label))}
               <span className="visually-hidden">{c.pass ? ": passed" : ": failed"}</span>
             </span>
-            <span className="check__detail mono break-all">{c.detail}</span>
+            <span className="check__detail mono break-all">{withTerms(qorify(c.detail))}</span>
           </li>
         ))}
       </ul>
@@ -585,7 +587,7 @@ function RecordPanel({ survivor, registry, onRetry, recorded }: { survivor: Surv
         {r.windowTxHash && (
           <>
             <dt>window tx</dt>
-            <dd className="mono break-all">{r.windowTxHash} <span className="muted">(hybrid-signed EVM window)</span></dd>
+            <dd className="mono break-all">{r.windowTxHash} <span className="muted">(hybrid-signed <Term name="EVM window" />)</span></dd>
           </>
         )}
         <dt>{recorded ? "wallet 0x" : "your 0x"}</dt>

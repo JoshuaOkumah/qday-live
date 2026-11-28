@@ -92,7 +92,7 @@ test("act 3: protected only after the server's checks, then recorded after the r
   await expect(page.locator("dd", { hasText: ADDR }).first()).toBeVisible();
   await expect(page.getByText("survived q-day")).toHaveCount(0);
 
-  await page.getByRole("button", { name: "send 1 uqor to myself" }).click();
+  await page.getByRole("button", { name: "send 0.000001 QOR to myself" }).click();
   await expect(page.getByText("survived q-day")).toBeVisible();
   expect(await page.evaluate(() => (window as any).__sentMemo)).toBe("QDAYLIVE v1 n0nce");
   // Payoff first; the six checks are one tap away.
@@ -100,6 +100,13 @@ test("act 3: protected only after the server's checks, then recorded after the r
   await expect(page.getByText("protected · all 6 checks passed")).toBeHidden();
   await page.getByRole("button", { name: "show verification details" }).click();
   await expect(page.getByText("protected · all 6 checks passed")).toBeVisible();
+  // Amounts read in QOR; terms explain themselves on tap.
+  await expect(page.getByText("0.000001 QOR to your own address")).toBeVisible();
+  const term = page.getByRole("button", { name: "ML-DSA-87" }).first();
+  await expect(page.getByText(/NIST FIPS 204/).first()).toBeHidden();
+  await term.click();
+  await expect(term).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByText(/NIST FIPS 204/).first()).toBeVisible();
   await expect(page.getByRole("img", { name: "held", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: HASH })).toHaveAttribute("href", /cosmos\/tx\/v1beta1\/txs/);
 
@@ -114,7 +121,7 @@ test("act 3: a failing check means no badge and no 'survived'", async ({ page })
   await stubApi(page, verifyBody(false));
   await openAct3(page);
   await page.getByRole("button", { name: "connect qorex" }).click();
-  await page.getByRole("button", { name: "send 1 uqor to myself" }).click();
+  await page.getByRole("button", { name: "send 0.000001 QOR to myself" }).click();
   await expect(page.getByText("not protected", { exact: true })).toBeVisible();
   await expect(page.getByText("survived q-day")).toHaveCount(0);
   await expect(page.getByRole("img", { name: "held", exact: true })).toHaveCount(0);
@@ -131,7 +138,7 @@ for (const [name, fake, title] of [
     await stubApi(page, verifyBody(true));
     await openAct3(page);
     await page.getByRole("button", { name: "connect qorex" }).click();
-    if (name !== "wrong network") await page.getByRole("button", { name: "send 1 uqor to myself" }).click();
+    if (name !== "wrong network") await page.getByRole("button", { name: "send 0.000001 QOR to myself" }).click();
     await expect(page.locator(".issue-title")).toHaveText(title);
     await expect(page.getByRole("button", { name: "try again" })).toBeVisible();
     await expect(page.getByText("survived q-day")).toHaveCount(0);
