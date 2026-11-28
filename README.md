@@ -1,5 +1,7 @@
 # Q-Day Live
 
+[![CI](https://github.com/JoshuaOkumah/qday-live/actions/workflows/ci.yml/badge.svg)](https://github.com/JoshuaOkumah/qday-live/actions/workflows/ci.yml)
+
 ![Q-Day Live: a classic wallet with its one lock broken, next to a QoreChain wallet whose second, post-quantum lock holds](docs/cover.png)
 
 **Watch a crypto wallet get broken. Then watch QoreChain stop the same attack. Then protect your own wallet in one click.**
