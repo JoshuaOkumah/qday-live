@@ -1,6 +1,6 @@
 # Video script (≤ 3:00)
 
-Timings follow CLAUDE.md §12: 0:00 problem · 0:20 Act 1 · 1:00 Act 2 with a real hash · 1:50 Act 3 with QoreX · 2:40 why it matters + link. About 390 spoken words, a calm pace.
+Timings follow CLAUDE.md §12: 0:00 problem · 0:20 Act 1 · 1:00 Act 2 with a real hash · 1:50 Act 3 with QoreX · 2:40 why it matters + link. About 400 spoken words: roughly 2:40 at a calm pace, leaving room for pauses.
 
 ## Before you record
 
