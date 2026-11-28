@@ -554,3 +554,49 @@
   50% { transform: translate(2px, -1px); }
   75% { transform: translate(-1px, 0); }
 }
+
+/* ---------- Act banner: what is real on this screen ---------- */
+.actbanner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 6px var(--space-4);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  border-bottom: 3px solid var(--slot-outer);
+}
+.actbanner__dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+}
+/* Simulation: grey, dashed, like simulated evidence. */
+.actbanner--sim {
+  color: var(--text);
+  background: var(--surface);
+  border-bottom-style: dashed;
+}
+.actbanner--sim .actbanner__dot {
+  border: 2px solid var(--muted);
+}
+/* Live chain: teal = chain evidence. */
+.actbanner--live {
+  color: var(--teal);
+  background: var(--bg);
+  border-bottom-color: var(--teal);
+}
+.actbanner--live .actbanner__dot {
+  background: var(--teal);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .actbanner--live .actbanner__dot {
+    animation: soft-blink 2.4s ease-in-out infinite;
+  }
+}
+@media (min-width: 720px) {
+  .actbanner {
+    padding: 6px var(--space-6);
+  }
+}

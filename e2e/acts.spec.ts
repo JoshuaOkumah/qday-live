@@ -31,7 +31,7 @@ test("act 1: break a tiny wallet end to end, accessible at every step", async ({
   await toggle.click();
   await expect(page.getByText("rejected · ", { exact: false }).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "hide the maths" })).toHaveAttribute("aria-expanded", "true");
-  await expect(page.getByRole("note")).toContainText("Shor's algorithm");
+  await expect(page.locator(".caption")).toContainText("Shor's algorithm");
   await expectNoAxeViolations(page, "act 1 drained");
 
   await page.getByRole("button", { name: "next: try it on qorechain" }).click();
@@ -190,4 +190,17 @@ test("act 2: a waking server shows a notice and a labelled past run, never a fak
 
   await expect(page.getByText("live · just now")).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole("img", { name: "held", exact: true })).toBeVisible();
+});
+
+test("every act says what is real: simulation banner on act 1, live banner on acts 2 and 3", async ({ page }) => {
+  await page.route("**/api/**", (r) => r.fulfill({ status: 503, json: { error: "not-configured" } }));
+  await page.goto("/");
+  await expect(page.locator(".actbanner")).toHaveCount(0);
+  await page.getByRole("button", { name: "start" }).click();
+  await expect(page.locator(".actbanner--sim")).toHaveText("local simulation · toy key");
+  await page.getByRole("button", { name: "2 · try" }).click();
+  await expect(page.locator(".actbanner--live")).toHaveText("live · diana testnet");
+  await page.getByRole("button", { name: "3 · protect" }).click();
+  await expect(page.locator(".actbanner--live")).toHaveText("live · diana testnet");
+  await expectNoAxeViolations(page, "act 3 with banner");
 });

@@ -47,7 +47,9 @@ const ShakeCtx = createContext<() => void>(() => {});
 /** Subtle screen shake. Does nothing with reduced motion. */
 export const useShake = () => useContext(ShakeCtx);
 
-export function GameFrame({ meta, children }: { meta?: ReactNode; children: ReactNode }) {
+export type ActBanner = { kind: "sim" | "live"; text: string };
+
+export function GameFrame({ meta, banner, children }: { meta?: ReactNode; banner?: ActBanner; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const shake = useCallback(() => {
     const el = ref.current;
@@ -59,12 +61,20 @@ export function GameFrame({ meta, children }: { meta?: ReactNode; children: Reac
   return (
     <ShakeCtx.Provider value={shake}>
       <div ref={ref} className="console box" onAnimationEnd={(e) => e.currentTarget.classList.remove("shake")}>
-        <header className="console__bar">
+        <header className="console__head">
+        <div className="console__bar">
           <span className="console__logo">
             <PixelIcon name="lock-closed" tone="lime" size={18} />
             q-day live
           </span>
           {meta && <span className="console__meta">{meta}</span>}
+        </div>
+        {banner && (
+          <p className={`actbanner actbanner--${banner.kind}`} role="note">
+            <span className="actbanner__dot" aria-hidden="true" />
+            {banner.text}
+          </p>
+        )}
         </header>
         <div className="console__screen">{children}</div>
       </div>

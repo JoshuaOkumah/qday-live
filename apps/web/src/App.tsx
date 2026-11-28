@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
 import { StoryProvider } from "./components/Dialogue.js";
-import { ActNav, GameFrame, Pill, type ActId } from "./components/ui.js";
+import { ActNav, GameFrame, Pill, type ActBanner, type ActId } from "./components/ui.js";
+
+const BANNER: Partial<Record<ActId, ActBanner>> = {
+  act1: { kind: "sim", text: "local simulation · toy key" },
+  act2: { kind: "live", text: "live · diana testnet" },
+  act3: { kind: "live", text: "live · diana testnet" },
+};
 import { Act1 } from "./screens/Act1.js";
 import { Act2 } from "./screens/Act2.js";
 import { Intro } from "./screens/Intro.js";
@@ -42,7 +48,7 @@ export function App(): JSX.Element {
       <a className="skip-link px" href="#content">
         skip to content
       </a>
-      <GameFrame meta={META[screen]}>
+      <GameFrame meta={META[screen]} banner={BANNER[screen]}>
         <div id="content">
           {screen === "intro" && <Intro onStart={() => setScreen("act1")} />}
           {screen === "act1" && <Act1 onNext={() => setScreen("act2")} />}
