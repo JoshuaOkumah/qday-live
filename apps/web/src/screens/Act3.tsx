@@ -15,6 +15,8 @@ import {
   type Survivor,
 } from "../lib/api.js";
 import { useFocusOnMount } from "../lib/focus.js";
+import { RECORDED_ACT3, REPLAY_STEPS } from "../data/act3-recorded.js";
+import { sleep, useReducedMotion } from "../lib/motion.js";
 import { CHAIN_ID, INSTALL_LINKS, classify, connect, sendProtectedTx, waitForQorex, type WalletIssue } from "../lib/wallet.js";
 
 type Stage = "checking" | "ready" | "connecting" | "connected" | "preparing" | "signing" | "verifying" | "result" | "issue";
@@ -22,6 +24,9 @@ type Stage = "checking" | "ready" | "connecting" | "connected" | "preparing" | "
 type Issue = WalletIssue | { kind: "server"; code: string; detail: string };
 
 const FAUCET = "https://dashboard.qorechain.io/faucet";
+
+export const ACT3_REPLAY_CAPTION =
+  "Recorded run from 27 Nov 2026: real transactions on Diana, replayed here. Nothing is being sent right now.";
 
 export const ACT3_CAPTION =
   "Real network, your own wallet. You send 1 uqor to yourself, so it comes straight back; only the small network fee is spent.";
@@ -40,6 +45,12 @@ const STORY: Record<Exclude<Stage, "issue">, string[]> = {
   verifying: ["Sent. Now reading it back from Diana and checking every part. This can take a few seconds."],
   result: [],
 };
+
+const REPLAY_STORY = [
+  "This is a recorded run: a real QoreX wallet sending a real transaction on Diana, on the day we built this.",
+  "Nothing here is happening live right now. Every hash links to the chain, so you can check it yourself.",
+  "To protect your own wallet, go back to the live act and connect QoreX.",
+];
 
 const PROTECTED_STORY = [
   "Protected. Diana accepted your transaction with both signatures, and the post-quantum one checks out against your registered key.",
@@ -98,7 +109,7 @@ const RECORDING_COPY: Record<Survivor["recording"]["status"], [string, PillTone]
   failed: ["not yet recorded", "muted"],
 };
 
-export function Act3({ onRestart }: { onRestart: () => void }) {
+export function Act3({ onRestart, onRecordedMode }: { onRestart: () => void; onRecordedMode?: (on: boolean) => void }) {
   const headingRef = useFocusOnMount<HTMLHeadingElement>();
   const [stage, setStage] = useState<Stage>("checking");
   const [issue, setIssue] = useState<Issue | null>(null);
@@ -110,6 +121,14 @@ export function Act3({ onRestart }: { onRestart: () => void }) {
   const [announcement, setAnnouncement] = useState("");
   const pollStarted = useRef(0);
   const [showDetails, setShowDetails] = useState(false);
+  const reducedMotion = useReducedMotion();
+  /** "watch a recorded run": null = live act; otherwise how many replay steps are shown. */
+  const [replay, setReplay] = useState<number | null>(null);
+  const before = useRef<{ stage: Stage; issue: Issue | null } | null>(null);
+  useEffect(() => {
+    onRecordedMode?.(replay !== null);
+  }, [replay !== null]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => onRecordedMode?.(false), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     let live = true;
@@ -185,6 +204,33 @@ export function Act3({ onRestart }: { onRestart: () => void }) {
     }
   }
 
+  async function startReplay() {
+    before.current = { stage, issue };
+    setIssue(null);
+    setShowDetails(false);
+    setReplay(0);
+    setAnnouncement(`Replaying a recorded run from ${RECORDED_ACT3.recordedOn}.`);
+    for (let i = 1; i <= REPLAY_STEPS.length; i++) {
+      if (!reducedMotion) await sleep(650);
+      setReplay(i);
+    }
+    setVerify(RECORDED_ACT3.verify);
+    setSurvivor(RECORDED_ACT3.verify.survivor);
+    setStage("result");
+    setAnnouncement("Recorded run: all 6 checks passed, and the wallet was recorded on chain.");
+  }
+
+  function exitReplay() {
+    const b = before.current;
+    setReplay(null);
+    setVerify(null);
+    setSurvivor(null);
+    setShowDetails(false);
+    setIssue(b?.issue ?? null);
+    setStage(b?.stage ?? "ready");
+    setAnnouncement("Back to the live act.");
+  }
+
   async function doRetryRecording() {
     if (!survivor) return;
     try {
@@ -195,17 +241,19 @@ export function Act3({ onRestart }: { onRestart: () => void }) {
     }
   }
 
+  const replaying = replay !== null;
   const isProtected = stage === "result" && verify?.protected === true;
   const recorded = survivor?.recording.status === "recorded";
-  const lines =
-    stage === "issue" && issue
+  const lines = replaying
+    ? REPLAY_STORY
+    : stage === "issue" && issue
       ? issueCopy(issue).lines
       : stage === "result"
         ? isProtected
           ? PROTECTED_STORY
           : UNPROTECTED_STORY
         : STORY[stage as Exclude<Stage, "issue">];
-  const storyKey = stage + (issue?.kind ?? "") + (isProtected ? "p" : "");
+  const storyKey = (replaying ? "replay" : "") + stage + (issue?.kind ?? "") + (isProtected ? "p" : "");
 
   return (
     <main className="act3">
@@ -216,7 +264,7 @@ export function Act3({ onRestart }: { onRestart: () => void }) {
       <div className="stage">
         <div className="vaults">
           <ItemSlot
-            title="your wallet"
+            title={replaying ? "recorded wallet" : "your wallet"}
             variant="safe"
             badge={isProtected}
             status={
@@ -226,7 +274,7 @@ export function Act3({ onRestart }: { onRestart: () => void }) {
               </>
             }
           >
-            <PixelIcon name="lock-closed" tone={address ? "neutral" : "muted"} size={72} label="lock 1: classic key" />
+            <PixelIcon name="lock-closed" tone={address || replaying ? "neutral" : "muted"} size={72} label="lock 1: classic key" />
             <PixelIcon
               name="lock-closed"
               tone={isProtected ? "lime" : "muted"}
@@ -249,11 +297,56 @@ export function Act3({ onRestart }: { onRestart: () => void }) {
           </ItemSlot>
         </div>
         <p className="caption" role="note">
-          {ACT3_CAPTION}
+          {replaying ? ACT3_REPLAY_CAPTION : ACT3_CAPTION}
         </p>
       </div>
 
-      {isProtected && verify && (
+      {replaying && (
+        <section className="payoff payoff--recorded" aria-labelledby="act3-replay">
+          <h2 id="act3-replay" className="payoff__title payoff__title--badge">
+            <Pill tone="teal">recorded run · {RECORDED_ACT3.recordedOn}</Pill>
+            {isProtected ? "this wallet survived q-day" : "replaying a real run…"}
+          </h2>
+          <ol className="replay mono" aria-label="what happened in this run">
+            {REPLAY_STEPS.map((step, i) => (
+              <li key={step} className={i < (replay ?? 0) ? "replay--done" : ""}>
+                <span className="replay__mark" aria-hidden="true">
+                  {i < (replay ?? 0) ? "✓" : "·"}
+                </span>
+                {step}
+              </li>
+            ))}
+          </ol>
+          {isProtected && verify && (
+            <>
+              <p className="payoff__sub">
+                Check it on the chain: transaction{" "}
+                <a className="mono break-all" href={verify.txUrl} target="_blank" rel="noreferrer">
+                  {verify.tx.txHash.slice(0, 8)}…{verify.tx.txHash.slice(-6)}
+                </a>
+                {" "}· EVM window{" "}
+                <a className="mono break-all" href={RECORDED_ACT3.windowTxUrl} target="_blank" rel="noreferrer">
+                  A560A3A8…071DF3
+                </a>
+              </p>
+              <button
+                type="button"
+                className="maths-toggle px"
+                aria-expanded={showDetails}
+                aria-controls="act3-replay-details"
+                onClick={() => setShowDetails((v) => !v)}
+              >
+                {showDetails ? "hide verification details" : "show verification details"}
+              </button>
+              <div id="act3-replay-details" hidden={!showDetails}>
+                <ChecksPanel verify={verify} recorded />
+              </div>
+            </>
+          )}
+        </section>
+      )}
+
+      {!replaying && isProtected && verify && (
         <section className="payoff payoff--held" aria-labelledby="act3-payoff">
           <h2 id="act3-payoff" className="payoff__title payoff__title--badge">
             <span className="survived" aria-hidden="true">
@@ -286,10 +379,16 @@ export function Act3({ onRestart }: { onRestart: () => void }) {
 
       <div className="act-grid">
         <div className="act-grid__story">
-          {stage === "issue" && issue && <p className="issue-title">{issueCopy(issue).title}</p>}
+          {!replaying && stage === "issue" && issue && <p className="issue-title">{issueCopy(issue).title}</p>}
           <Dialogue key={storyKey} lines={lines} />
 
           <div className="actions">
+            {replaying ? (
+              <Button variant="quiet" onClick={exitReplay}>
+                back to the live act
+              </Button>
+            ) : (
+            <>
             {stage === "checking" && <PixelSpinner label="looking for qorex…" />}
             {stage === "ready" && (
               <Button variant="wallet" arrow onClick={doConnect}>
@@ -316,13 +415,38 @@ export function Act3({ onRestart }: { onRestart: () => void }) {
               </Button>
             )}
             {stage === "issue" && issue && <IssueActions issue={issue} address={address} onConnect={doConnect} onSend={doSend} />}
+            {(stage === "ready" || stage === "issue") && (
+              <Button variant="quiet" onClick={startReplay}>
+                watch a recorded run
+              </Button>
+            )}
+            </>
+            )}
           </div>
-          {stage === "issue" && issue && "detail" in issue && issue.kind !== "server" && (
+          {!replaying && stage === "issue" && issue && "detail" in issue && issue.kind !== "server" && (
             <p className="mono muted error-detail">detail: {issue.detail}</p>
           )}
         </div>
 
         <div className="act-grid__proof">
+          {replaying ? (
+            <Panel title="recorded run">
+              <dl className="kv">
+                <dt>when</dt>
+                <dd className="mono">{RECORDED_ACT3.recordedOn} · live site · QoreX on testnet</dd>
+                <dt>wallet</dt>
+                <dd className="mono break-all">{RECORDED_ACT3.verify.tx.signer}</dd>
+                <dt>memo</dt>
+                <dd className="mono break-all">{RECORDED_ACT3.memo}</dd>
+                <dt>tx</dt>
+                <dd className="mono break-all">
+                  <a href={RECORDED_ACT3.verify.txUrl} target="_blank" rel="noreferrer">
+                    {RECORDED_ACT3.verify.tx.txHash}
+                  </a>
+                </dd>
+              </dl>
+            </Panel>
+          ) : (
           <Panel title="qorex connection">
             <dl className="kv">
               <dt>wallet</dt>
@@ -345,10 +469,11 @@ export function Act3({ onRestart }: { onRestart: () => void }) {
               )}
             </dl>
           </Panel>
+          )}
 
           {/* A failing check is never hidden behind a toggle. */}
           {verify && !verify.protected && <ChecksPanel verify={verify} />}
-          {verify?.protected && survivor && <RecordPanel survivor={survivor} registry={verify.registry} onRetry={doRetryRecording} />}
+          {verify?.protected && survivor && <RecordPanel survivor={survivor} registry={verify.registry} onRetry={doRetryRecording} recorded={replaying} />}
         </div>
       </div>
 
@@ -400,7 +525,7 @@ function IssueActions({ issue, address, onConnect, onSend }: { issue: Issue; add
   );
 }
 
-function ChecksPanel({ verify }: { verify: Act3Verify }) {
+function ChecksPanel({ verify, recorded }: { verify: Act3Verify; recorded?: boolean }) {
   return (
     <Panel title="the chain's answer">
       <ul className="checks">
@@ -420,14 +545,17 @@ function ChecksPanel({ verify }: { verify: Act3Verify }) {
       <EvidenceBox network={`diana testnet · ${CHAIN_ID}`} response={verify.tx} txHash={verify.tx.txHash} txUrl={verify.txUrl}>
         <p className="evidence-meta">
           <Pill tone={verify.protected ? "lime" : "muted"}>{verify.protected ? "protected · all 6 checks passed" : "not protected"}</Pill>
+          {recorded && <Pill tone="teal">recorded run · {RECORDED_ACT3.recordedOn}</Pill>}
         </p>
-        <p className="mono muted evidence-note">Read back from Diana with inspectTransaction:</p>
+        <p className="mono muted evidence-note">
+          {recorded ? `Read back from Diana with inspectTransaction on ${RECORDED_ACT3.recordedOn}:` : "Read back from Diana with inspectTransaction:"}
+        </p>
       </EvidenceBox>
     </Panel>
   );
 }
 
-function RecordPanel({ survivor, registry, onRetry }: { survivor: Survivor; registry: string | null; onRetry: () => void }) {
+function RecordPanel({ survivor, registry, onRetry, recorded }: { survivor: Survivor; registry: string | null; onRetry: () => void; recorded?: boolean }) {
   const r = survivor.recording;
   return (
     <Panel title="survivor registry · diana evm">
@@ -460,7 +588,7 @@ function RecordPanel({ survivor, registry, onRetry }: { survivor: Survivor; regi
             <dd className="mono break-all">{r.windowTxHash} <span className="muted">(hybrid-signed EVM window)</span></dd>
           </>
         )}
-        <dt>your 0x</dt>
+        <dt>{recorded ? "wallet 0x" : "your 0x"}</dt>
         <dd className="mono break-all">{survivor.evmAddress}</dd>
       </dl>
       {r.status === "failed" && (
@@ -473,7 +601,7 @@ function RecordPanel({ survivor, registry, onRetry }: { survivor: Survivor; regi
       )}
       {r.status === "recorded" && <SurvivorCount refreshKey={1} />}
       <p className="muted evidence-foot">
-        Your protection doesn&rsquo;t depend on this record: the proof is your transaction above. The record is a public
+        {recorded ? "This wallet’s" : "Your"} protection doesn&rsquo;t depend on this record: the proof is the transaction above. The record is a public
         list on Diana&rsquo;s EVM lane, which is classic-only.
       </p>
     </Panel>

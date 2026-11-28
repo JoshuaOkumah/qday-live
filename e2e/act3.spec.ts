@@ -138,3 +138,24 @@ for (const [name, fake, title] of [
     await axe(page, `act 3 ${name}`);
   });
 }
+
+test("act 3: 'watch a recorded run' replays the real F699BE1B run, labelled recorded, with chain links", async ({ page }) => {
+  await stubApi(page, {});
+  await openAct3(page); // no QoreX in this browser
+  await page.getByRole("button", { name: "watch a recorded run" }).click();
+  await expect(page.getByRole("heading", { name: /this wallet survived q-day/ })).toBeVisible();
+  await expect(page.getByText("recorded run · 27 Nov 2026").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "your wallet survives q-day" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "recorded wallet" })).toBeVisible();
+  await expect(page.locator(".actbanner--recorded")).toHaveText("recorded run · diana testnet · nothing live");
+  await expect(page.locator(".caption")).toContainText("Nothing is being sent right now");
+  const txLink = page.getByRole("link", { name: /F699BE1B/ }).first();
+  await expect(txLink).toHaveAttribute("href", "https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/F699BE1BF3104956D8F2792A82EAD4E9F4E9F97AC7B7FD5DAEEC760C5B660EDD");
+  await expect(page.getByRole("link", { name: "A560A3A8…071DF3" })).toHaveAttribute("href", /A560A3A82A9549250E7E86D4D14848AD36B5684E303E7CD20E11D0BD02071DF3$/);
+  await axe(page, "act 3 recorded run");
+
+  await page.getByRole("button", { name: "back to the live act" }).click();
+  await expect(page.locator(".issue-title")).toHaveText("QoreX not found");
+  await expect(page.getByRole("heading", { name: /this wallet survived/ })).toHaveCount(0);
+  await expect(page.locator(".actbanner--live")).toHaveText("live · diana testnet");
+});

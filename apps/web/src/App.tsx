@@ -37,6 +37,7 @@ const META: Record<ActId, JSX.Element | undefined> = {
 
 export function App(): JSX.Element {
   const [screen, setScreen] = useState<ActId>("intro");
+  const [recordedMode, setRecordedMode] = useState(false);
 
   // Free hosts sleep: start waking the server while the visitor reads Act 1.
   useEffect(() => {
@@ -48,12 +49,12 @@ export function App(): JSX.Element {
       <a className="skip-link px" href="#content">
         skip to content
       </a>
-      <GameFrame meta={META[screen]} banner={BANNER[screen]}>
+      <GameFrame meta={META[screen]} banner={screen === "act3" && recordedMode ? { kind: "recorded", text: "recorded run · diana testnet · nothing live" } : BANNER[screen]}>
         <div id="content">
           {screen === "intro" && <Intro onStart={() => setScreen("act1")} />}
           {screen === "act1" && <Act1 onNext={() => setScreen("act2")} />}
           {screen === "act2" && <Act2 onNext={() => setScreen("act3")} />}
-          {screen === "act3" && <Act3 onRestart={() => setScreen("act1")} />}
+          {screen === "act3" && <Act3 onRestart={() => setScreen("act1")} onRecordedMode={setRecordedMode} />}
         </div>
       </GameFrame>
       {screen !== "intro" && <ActNav current={screen} onSelect={setScreen} />}

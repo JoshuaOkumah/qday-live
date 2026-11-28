@@ -600,3 +600,13 @@
     padding: 6px var(--space-6);
   }
 }
+/* Recorded run: teal (chain evidence) but dashed and still, because it is not live. */
+.actbanner--recorded {
+  color: var(--teal);
+  background: var(--surface);
+  border-bottom-color: var(--teal);
+  border-bottom-style: dashed;
+}
+.actbanner--recorded .actbanner__dot {
+  border: 2px solid var(--teal);
+}

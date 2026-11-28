@@ -47,7 +47,7 @@ const ShakeCtx = createContext<() => void>(() => {});
 /** Subtle screen shake. Does nothing with reduced motion. */
 export const useShake = () => useContext(ShakeCtx);
 
-export type ActBanner = { kind: "sim" | "live"; text: string };
+export type ActBanner = { kind: "sim" | "live" | "recorded"; text: string };
 
 export function GameFrame({ meta, banner, children }: { meta?: ReactNode; banner?: ActBanner; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);

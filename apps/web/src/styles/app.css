@@ -522,3 +522,28 @@
 .payoff .evidence {
   margin: 0;
 }
+
+/* Recorded-run replay (Act 3) */
+.payoff--recorded {
+  border-left-color: var(--teal);
+  border-left-style: dashed;
+}
+.replay {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.replay li {
+  display: grid;
+  grid-template-columns: 1.4em 1fr;
+}
+.replay li.replay--done {
+  color: var(--text);
+}
+.replay--done .replay__mark {
+  color: var(--lime);
+}
