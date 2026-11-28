@@ -147,11 +147,11 @@ Colour always matches meaning: lime is never used for an attack; orange is never
 - **Pixel art:** only five pieces, inline SVG on a 12×14 grid with `shape-rendering="crispEdges"`: open lock, closed lock, key, coin, laurel badge.
 - **Pills:** small rounded tags for status ("lock 1 · opened", "100 QOR · safe").
 - **Evidence box:** teal-bordered monospace box: network name, the exact response, tx hash linking to the chain record.
-- **Buttons:** chunky, with a darker 3–4px bottom edge so they look pressable. One lime primary button per screen; the wallet button is off-white.
+- **Buttons:** chunky, with a darker 3–4px bottom edge so they look pressable. One lime primary button per screen; the wallet button is off-white. Exception: the landing page may repeat the lime **start** button (top and bottom) when the two are at least a full screen apart, so only one is ever on screen.
 - **Act nav:** floating bottom bar "1 · break", "2 · try", "3 · protect", showing the current act.
 - **Game frame (console):** every screen sits in one framed console with a header bar: pixel logo `q-day live` on the left; act counter (`act 1/3`) and a status pill on the right (`local simulation`, later `diana testnet`). The screen area has the dot grid.
 - **Inventory cell:** the item slot, drawn as a square cell with a bevel inside the inner frame (light top-left, shade bottom-right). Art is large (~96px on laptop). Under the art, small **item cells** show a stack counter (coin `×100`); the counter bumps when it changes.
-- **Dialogue box (story only):** RPG text box with a `guide` speaker tag, one line at a time. Rules: a **show all** button (remembered for the visit); keyboard next via the next button (Enter/Space) or → anywhere; actions on screen are never blocked by unread lines; **proof never goes in a dialogue box**. Keys, hashes, chain/ledger responses and curve parameters live in always-visible panels.
+- **Dialogue box (story only):** RPG text box with a `guide` speaker tag, one line at a time. Rules: a **show all** button (remembered for the visit); keyboard next via the next button (Enter/Space) or → anywhere; actions on screen are never blocked by unread lines; **proof never goes in a dialogue box**. Keys, hashes, chain/ledger responses and curve parameters live in panels, never in the dialogue (see "Proof" under Copy & UX for what must stay visible).
 - **Panel:** plain framed box with a small muted pixel title, used for proof (keys, ledger log, curve parameters, evidence).
 - **Block progress:** 24-segment pixel bar for real progress only.
 - **Key digits:** 8 hex tiles. While searching they show the real search bound; when found they lock in left to right.
@@ -176,7 +176,8 @@ Colour always matches meaning: lime is never used for an attack; orange is never
 **Copy & UX**
 
 - First screen: "watch a wallet get broken. then watch qorechain stop it." + one lime "start" button.
-- Plain words first, technical *explanations* one tap away; proof is always visible, never behind a click. One action per screen. Clear "next".
+- Plain words first, technical *explanations* one tap away. One action per screen. Clear "next".
+- **Proof: short form always visible, details one tap away.** Every result shows its short proof without a click: the real result line, the tx hash linking to the chain record, and a one-line summary (e.g. "6/6 checks passed", "recovered the tiny 32-bit key …"). The full detail (all checks, key tiles, ledger log, curve maths) may sit behind a labelled toggle ("show the maths", "show verification details"). **A failing check or an error is never hidden behind a toggle**, and Diana's raw reply in Act 2 stays visible.
 - Mobile-first; works on a phone and a laptop. Keyboard accessible, visible focus, AA contrast, axe-clean.
 
 ## 8. Build plan
