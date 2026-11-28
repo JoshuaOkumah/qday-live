@@ -38,6 +38,10 @@ code 20 · codespace pqc · txhash C5EDA45112C797BCBC0BF888E94A1D7DE4EC6F095E58D
 "account qor1zd093y0y6lglcv05pvrfxcvjp7zc58xzl9yf0s has a registered PQC key and must include the hybrid signature extension (hybrid mode: required): hybrid PQC signature required"
 ```
 
+## README screenshot run (28 Nov 2026, 16:22:36 UTC)
+
+`docs/screenshot-act2.png` is a live run on https://qday-live.vercel.app (the floating act nav was hidden for the screenshot only). Diana: `code 20 · codespace pqc`, same raw_log as above, txhash `D372349189B8F3F031D15CAD31ADD0F2D30D18B25DFB20736E167113D3E31D90`.
+
 ## Control: account with no PQC key
 
 The same tx format from an address that has no account and no PQC key on Diana (nothing to spend) gets:
