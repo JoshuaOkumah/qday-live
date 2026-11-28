@@ -17,6 +17,10 @@ body {
   font-size: 15px;
   line-height: 1.55;
   min-height: 100vh;
+  /* Room for the floating act nav below the console. Padding, not a child margin:
+     a margin collapsed through <body> and left the last element under the nav on phones. */
+  padding-bottom: calc(var(--nav-height) + var(--space-6));
+  box-sizing: border-box;
 }
 
 h1,
@@ -136,5 +140,16 @@ dl.kv dd {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
+  }
+}
+
+/* Anything scrolled into view (focus, links, find-in-page) clears the floating act nav,
+   and on phones the pinned stage at the top. */
+html {
+  scroll-padding-bottom: calc(var(--nav-height) + 32px);
+}
+@media (max-width: 719px) {
+  html {
+    scroll-padding-top: 190px;
   }
 }

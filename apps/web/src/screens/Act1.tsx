@@ -103,6 +103,7 @@ export function Act1({ onNext }: { onNext: () => void }) {
   const [attackerBalance, setAttackerBalance] = useState(0);
   const [announcement, setAnnouncement] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [showMaths, setShowMaths] = useState(false);
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
@@ -259,143 +260,161 @@ export function Act1({ onNext }: { onNext: () => void }) {
         </p>
       </div>
 
-      <div className="act-grid">
-        <div className="act-grid__story">
-          <Dialogue key={stage} lines={STORY[stage]} />
+      <div className="act-flow">
+        <Dialogue key={stage} lines={STORY[stage]} />
 
-          <div className="actions">
-            {stage === "empty" && (
-              <Button variant="primary" arrow onClick={createWallet}>
-                create wallet
-              </Button>
+        {/* One-line status: real progress while searching, then the result and the real-size note. */}
+        {stage === "recovering" && <RecoveryProgress progress={progress} />}
+        {recovered && wallet && (
+          <ul className="statuslog mono" aria-label="attack log">
+            <li>
+              recovered the tiny 32-bit key {hex(recovered.privateKey)} in {num(Math.round(recovered.computeMs))} ms ·{" "}
+              {recovered.privateKey === wallet.privateKey ? "matches the owner’s key" : "does not match"}
+            </li>
+            {log.length > 0 && (
+              <li>
+                ledger: {log.filter((r) => r.result.accepted).length} forged transfers accepted, tampered signature rejected
+              </li>
             )}
-            {stage === "ready" && (
-              <Button variant="attack" arrow onClick={recoverKey}>
-                attack: recover the key
-              </Button>
-            )}
-            {stage === "recovered" && (
-              <Button variant="attack" arrow onClick={drain}>
-                sign forged transfers
-              </Button>
-            )}
-            {stage === "drained" && (
-              <>
-                <Button variant="primary" arrow onClick={onNext}>
-                  next: try it on qorechain
-                </Button>
-                <Button variant="quiet" onClick={createWallet}>
-                  run again
-                </Button>
-              </>
-            )}
-            {stage === "error" && (
-              <Button variant="primary" onClick={createWallet}>
-                make a new wallet
-              </Button>
-            )}
-          </div>
-          {stage === "error" && <p className="mono muted error-detail">error: {error}</p>}
-        </div>
+            <li className="statuslog__note">at real 256-bit size, this search is out of reach for any classical computer</li>
+          </ul>
+        )}
 
-        <div className="act-grid__proof">
-          <Panel title="the keys">
-            {wallet ? (
-              <dl className="kv">
-                <dt>your address</dt>
-                <dd className="mono">
-                  {wallet.address} <span className="muted">(public)</span>
-                </dd>
-                <dt>your private key</dt>
-                <dd className="mono">{recovered ? hex(wallet.privateKey) : "hidden · only you have it"}</dd>
-                {(stage === "recovering" || recovered) && (
-                  <>
-                    <dt>{recovered ? "recovered key" : "keys ruled out"}</dt>
-                    <dd>
-                      {recovered ? (
-                        <KeyDigits value={recovered.privateKey} found />
-                      ) : (
-                        <span className="ruled-out">
-                          <span className="mono muted">below</span>
-                          <KeyDigits value={progress?.phase === "giant" ? progress.searchedBelow : 0n} found={false} />
-                        </span>
-                      )}
-                    </dd>
-                  </>
-                )}
-                {recovered && (
-                  <>
-                    <dt>matches yours?</dt>
-                    <dd className="mono">{recovered.privateKey === wallet.privateKey ? "yes, exactly" : "no"}</dd>
-                    <dt>real compute</dt>
-                    <dd className="mono">
-                      {num(Math.round(recovered.computeMs))} ms · {num(recovered.babySteps)} baby +{" "}
-                      {num(recovered.giantSteps)} giant steps
-                    </dd>
-                  </>
-                )}
-              </dl>
-            ) : (
-              <p className="muted panel-empty">No wallet yet. Create one to see its keys here.</p>
-            )}
-            {stage === "recovering" && <RecoveryProgress progress={progress} />}
-          </Panel>
-
-          {log.length > 0 && (
-            <Panel title="simulated ledger">
-              <ol className="txlog">
-                {log.map((row, i) => (
-                  <li key={i} className={row.result.accepted ? "txlog--accepted" : "txlog--rejected"}>
-                    <span className="txlog__label">{row.label}</span>
-                    <span className="txlog__amount">{row.amount} → attacker</span>
-                    <span className={`txlog__result ${row.result.accepted ? "is-accepted" : "is-rejected"}`}>
-                      {row.result.accepted ? `accepted · tx ${row.result.txId}` : `rejected · ${row.result.reason}`}
-                    </span>
-                  </li>
-                ))}
-              </ol>
-              {lastResult && (
-                <EvidenceBox network="local simulation (in your browser)" simulated response={lastResult}>
-                  <p className="muted evidence-note">Exact response for the last transfer:</p>
-                </EvidenceBox>
-              )}
-            </Panel>
+        <div className="actions">
+          {stage === "empty" && (
+            <Button variant="primary" arrow onClick={createWallet}>
+              create wallet
+            </Button>
           )}
-
-          <Panel title="the tiny curve">
-            <dl className="kv">
-              <dt>curve</dt>
-              <dd className="mono">
-                y² = x³ − 3x + {C.b.toString()} over F_p
-              </dd>
-              <dt>p</dt>
-              <dd className="mono">{C.p.toString()} (2³² − 5)</dd>
-              <dt>G</dt>
-              <dd className="mono">
-                ({C.G.x.toString()}, {C.G.y.toString()})
-              </dd>
-              <dt>n</dt>
-              <dd className="mono">{C.n.toString()} (prime, 32 bits)</dd>
-              <dt>real wallets</dt>
-              <dd className="mono">secp256k1: n ≈ 2²⁵⁶</dd>
-            </dl>
-          </Panel>
+          {stage === "ready" && (
+            <Button variant="attack" arrow onClick={recoverKey}>
+              attack: recover the key
+            </Button>
+          )}
+          {stage === "recovered" && (
+            <Button variant="attack" arrow onClick={drain}>
+              sign forged transfers
+            </Button>
+          )}
+          {stage === "drained" && (
+            <Button variant="primary" arrow onClick={onNext}>
+              next: try it on qorechain
+            </Button>
+          )}
+          {stage === "error" && (
+            <Button variant="primary" onClick={createWallet}>
+              make a new wallet
+            </Button>
+          )}
         </div>
+        {stage === "error" && <p className="mono muted error-detail">error: {error}</p>}
+
+        <button
+          type="button"
+          className="maths-toggle px"
+          aria-expanded={showMaths}
+          aria-controls="act1-maths"
+          onClick={() => setShowMaths((v) => !v)}
+        >
+          {showMaths ? "hide the maths" : "show the maths"}
+        </button>
       </div>
 
-      <details className="tech">
-        <summary>how the attack works</summary>
-        <p>
-          Signatures are standard ECDSA over SHA-256. The attack is baby-step giant-step: store j·G for j &lt; m = ⌈√n⌉
-          (65,536 points), then step Q − i·(m·G) until it hits the table. That gives d = i·m + j in about 2√n group
-          operations.
-        </p>
-        <p>
-          On secp256k1 the same classical method would need about 2¹²⁸ steps, far beyond any classical computer.
-          Shor&rsquo;s algorithm on a large, fault-tolerant quantum computer could solve it efficiently. That machine
-          doesn&rsquo;t exist yet; the threat is that it might.
-        </p>
-      </details>
+      <div id="act1-maths" className="maths" hidden={!showMaths}>
+        <Panel title="the keys">
+          {wallet ? (
+            <dl className="kv">
+              <dt>your address</dt>
+              <dd className="mono">
+                {wallet.address} <span className="muted">(public)</span>
+              </dd>
+              <dt>your private key</dt>
+              <dd className="mono">{recovered ? `${hex(wallet.privateKey)} · tiny 32-bit key` : "hidden · only you have it (a tiny 32-bit key)"}</dd>
+              {(stage === "recovering" || recovered) && (
+                <>
+                  <dt>{recovered ? "recovered key" : "keys ruled out"}</dt>
+                  <dd>
+                    {recovered ? (
+                      <KeyDigits value={recovered.privateKey} found />
+                    ) : (
+                      <span className="ruled-out">
+                        <span className="mono muted">below</span>
+                        <KeyDigits value={progress?.phase === "giant" ? progress.searchedBelow : 0n} found={false} />
+                      </span>
+                    )}
+                  </dd>
+                </>
+              )}
+              {recovered && (
+                <>
+                  <dt>real compute</dt>
+                  <dd className="mono">
+                    {num(Math.round(recovered.computeMs))} ms · {num(recovered.babySteps)} baby + {num(recovered.giantSteps)} giant steps
+                  </dd>
+                </>
+              )}
+            </dl>
+          ) : (
+            <p className="muted panel-empty">No wallet yet. Create one to see its keys here.</p>
+          )}
+        </Panel>
+
+        {log.length > 0 && (
+          <Panel title="simulated ledger">
+            <ol className="txlog">
+              {log.map((row, i) => (
+                <li key={i} className={row.result.accepted ? "txlog--accepted" : "txlog--rejected"}>
+                  <span className="txlog__label">{row.label}</span>
+                  <span className="txlog__amount">{row.amount} → attacker</span>
+                  <span className={`txlog__result ${row.result.accepted ? "is-accepted" : "is-rejected"}`}>
+                    {row.result.accepted ? `accepted · tx ${row.result.txId}` : `rejected · ${row.result.reason}`}
+                  </span>
+                </li>
+              ))}
+            </ol>
+            {lastResult && (
+              <EvidenceBox network="local simulation (in your browser)" simulated response={lastResult}>
+                <p className="muted evidence-note">Exact response for the last transfer:</p>
+              </EvidenceBox>
+            )}
+          </Panel>
+        )}
+
+        <Panel title="the tiny curve">
+          <dl className="kv">
+            <dt>curve</dt>
+            <dd className="mono">y² = x³ − 3x + {C.b.toString()} over F_p</dd>
+            <dt>p</dt>
+            <dd className="mono">{C.p.toString()} (2³² − 5)</dd>
+            <dt>G</dt>
+            <dd className="mono">
+              ({C.G.x.toString()}, {C.G.y.toString()})
+            </dd>
+            <dt>n</dt>
+            <dd className="mono">{C.n.toString()} (prime, 32 bits)</dd>
+            <dt>real wallets</dt>
+            <dd className="mono">secp256k1: n ≈ 2²⁵⁶</dd>
+          </dl>
+          <div className="tech">
+            <p>
+              Signatures are standard ECDSA over SHA-256. The attack is baby-step giant-step: store j·G for j &lt; m = ⌈√n⌉
+              (65,536 points), then step Q − i·(m·G) until it hits the table. That gives d = i·m + j in about 2√n group
+              operations.
+            </p>
+            <p>
+              On secp256k1 the same classical method would need about 2¹²⁸ steps, far beyond any classical computer.
+              Shor&rsquo;s algorithm on a large, fault-tolerant quantum computer could solve it efficiently. That machine
+              doesn&rsquo;t exist yet; the threat is that it might.
+            </p>
+          </div>
+        </Panel>
+
+        {stage === "drained" && (
+          <Button variant="quiet" small onClick={createWallet}>
+            run act 1 again
+          </Button>
+        )}
+      </div>
 
       <p className="visually-hidden" aria-live="polite">
         {announcement}

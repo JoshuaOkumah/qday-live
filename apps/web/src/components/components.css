@@ -60,7 +60,7 @@
   --pad: 0px;
   --notch: 4px;
   max-width: 1120px;
-  margin: var(--space-3) auto calc(var(--nav-height) + var(--space-6));
+  margin: var(--space-3) auto 0;
 }
 .console::before {
   background: var(--bg) var(--dot-grid);

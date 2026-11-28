@@ -19,11 +19,18 @@ test("act 1: break a tiny wallet end to end, accessible at every step", async ({
   await expectNoAxeViolations(page, "act 1 ready");
 
   await page.getByRole("button", { name: "attack: recover the key" }).click();
-  await expect(page.getByText("yes, exactly")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/recovered the tiny 32-bit key .* matches the owner/)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("at real 256-bit size, this search is out of reach for any classical computer")).toBeVisible();
 
   await page.getByRole("button", { name: "sign forged transfers" }).click();
   await expect(page.getByRole("img", { name: "demo coins in wallet: 0" })).toBeVisible({ timeout: 30_000 });
+  // Details live behind the toggle.
+  await expect(page.getByText("rejected · ", { exact: false })).toBeHidden();
+  const toggle = page.getByRole("button", { name: "show the maths" });
+  await toggle.evaluate((el) => el.scrollIntoView({ block: "center" })); // as a reader would scroll; the floating nav covers the bottom edge
+  await toggle.click();
   await expect(page.getByText("rejected · ", { exact: false }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "hide the maths" })).toHaveAttribute("aria-expanded", "true");
   await expect(page.getByRole("note")).toContainText("Shor's algorithm");
   await expectNoAxeViolations(page, "act 1 drained");
 

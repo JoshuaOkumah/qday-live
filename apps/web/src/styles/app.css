@@ -435,3 +435,50 @@
 .act3 .survivor-count {
   margin-top: var(--space-3);
 }
+
+/* ---------- UI clarity pass: one flow column, details behind a toggle ---------- */
+.act-flow {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 640px;
+  margin: 0 auto;
+  align-content: start;
+}
+.statuslog {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  background: var(--surface);
+  border-left: 3px solid var(--orange);
+}
+.statuslog__note {
+  color: var(--muted);
+}
+.maths-toggle {
+  justify-self: start;
+  background: none;
+  border: 0;
+  padding: 6px 2px;
+  color: var(--teal);
+  font-family: var(--font-pixel);
+  font-size: 16px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.maths-toggle:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+.maths {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 900px;
+  margin: var(--space-4) auto 0;
+}
+.maths[hidden] {
+  display: none;
+}
