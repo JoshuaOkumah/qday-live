@@ -111,7 +111,15 @@ const RECORDING_COPY: Record<Survivor["recording"]["status"], [string, PillTone]
   failed: ["not yet recorded", "muted"],
 };
 
-export function Act3({ onRestart, onRecordedMode }: { onRestart: () => void; onRecordedMode?: (on: boolean) => void }) {
+export function Act3({
+  onRestart,
+  onRecordedMode,
+  onDone,
+}: {
+  onRestart: () => void;
+  onRecordedMode?: (on: boolean) => void;
+  onDone?: () => void;
+}) {
   const headingRef = useFocusOnMount<HTMLHeadingElement>();
   const [stage, setStage] = useState<Stage>("checking");
   const [issue, setIssue] = useState<Issue | null>(null);
@@ -201,6 +209,7 @@ export function Act3({ onRestart, onRecordedMode }: { onRestart: () => void; onR
       setSurvivor(v.survivor);
       setStage("result");
       setAnnouncement(v.protected ? "Protected. Every check passed." : "Not every check passed.");
+      if (v.protected) onDone?.();
     } catch (e) {
       fail(e);
     }

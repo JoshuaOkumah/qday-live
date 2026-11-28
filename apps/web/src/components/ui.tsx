@@ -308,3 +308,38 @@ export function ActNav({ current, onSelect }: { current: ActId; onSelect: (id: A
     </nav>
   );
 }
+
+/* ---------- Stepper: break → try → protect, ticks for finished acts ---------- */
+
+const STEPS: { id: Exclude<ActId, "intro">; label: string }[] = [
+  { id: "act1", label: "break" },
+  { id: "act2", label: "try" },
+  { id: "act3", label: "protect" },
+];
+
+export function Stepper({ current, done }: { current: ActId; done: ReadonlySet<string> }) {
+  return (
+    <ol className="stepper" aria-label="progress">
+      {STEPS.map((s, i) => (
+        <li
+          key={s.id}
+          className={`stepper__step ${current === s.id ? "is-current" : ""} ${done.has(s.id) ? "is-done" : ""}`}
+          aria-current={current === s.id ? "step" : undefined}
+        >
+          {i > 0 && (
+            <span className="stepper__arrow" aria-hidden="true">
+              →
+            </span>
+          )}
+          {done.has(s.id) && (
+            <span className="stepper__tick" aria-hidden="true">
+              ✓
+            </span>
+          )}
+          {s.label}
+          {done.has(s.id) && <span className="visually-hidden"> (done)</span>}
+        </li>
+      ))}
+    </ol>
+  );
+}

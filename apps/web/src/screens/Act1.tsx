@@ -85,7 +85,7 @@ const STORY: Record<Stage, string[]> = {
   error: ["Something went wrong in your browser, so there is no result to show. Nothing was sent anywhere."],
 };
 
-export function Act1({ onNext }: { onNext: () => void }) {
+export function Act1({ onNext, onDone }: { onNext: () => void; onDone?: () => void }) {
   const reducedMotion = useReducedMotion();
   const shake = useShake();
   const headingRef = useFocusOnMount<HTMLHeadingElement>();
@@ -197,6 +197,7 @@ export function Act1({ onNext }: { onNext: () => void }) {
       return;
     }
     setStage("drained");
+    onDone?.();
     setAnnouncement(`Wallet balance is now ${ledger.balanceOf(wallet.address)}. Every forged transfer was accepted.`);
   }
 

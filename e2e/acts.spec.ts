@@ -34,6 +34,8 @@ test("act 1: break a tiny wallet end to end, accessible at every step", async ({
   await expect(page.locator(".caption")).toContainText("Shor's algorithm");
   await expectNoAxeViolations(page, "act 1 drained");
 
+  await expect(page.locator(".stepper__step.is-done")).toHaveText(/break/);
+  await expect(page.locator(".stepper [aria-current=step]")).toContainText("break");
   await page.getByRole("button", { name: "next: try it on qorechain" }).click();
   await expect(page.getByRole("heading", { name: "act 2 · try it on qorechain" })).toBeVisible();
 });

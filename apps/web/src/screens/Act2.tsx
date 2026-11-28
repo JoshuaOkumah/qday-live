@@ -73,7 +73,7 @@ const ERROR_COPY: Record<string, string> = {
   internal: "Something went wrong on our side. Nothing was claimed. Try again.",
 };
 
-export function Act2({ onNext }: { onNext: () => void }) {
+export function Act2({ onNext, onDone }: { onNext: () => void; onDone?: () => void }) {
   const headingRef = useFocusOnMount<HTMLHeadingElement>();
   const reducedMotion = useReducedMotion();
   const lock2Ref = useRef<HTMLSpanElement>(null);
@@ -110,6 +110,7 @@ export function Act2({ onNext }: { onNext: () => void }) {
       setRun(r);
       setRecorded(r);
       setStage("result");
+      onDone?.();
       const o = outcomeOf(r);
       if (o === "held") {
         const el = lock2Ref.current;

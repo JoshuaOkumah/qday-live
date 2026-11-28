@@ -98,6 +98,7 @@ test("act 3: protected only after the server's checks, then recorded after the r
   // Payoff first; the six checks are one tap away.
   await expect(page.getByRole("heading", { name: "your wallet survives q-day" })).toBeVisible();
   await expect(page.getByText("protected · all 6 checks passed")).toBeHidden();
+  await expect(page.locator(".stepper__step.is-done")).toHaveText(/protect/);
   await page.getByRole("button", { name: "show verification details" }).click();
   await expect(page.getByText("protected · all 6 checks passed")).toBeVisible();
   // Amounts read in QOR; terms explain themselves on tap.
@@ -161,6 +162,8 @@ test("act 3: 'watch a recorded run' replays the real F699BE1B run, labelled reco
   await expect(page.getByRole("link", { name: "A560A3A8…071DF3" })).toHaveAttribute("href", /A560A3A82A9549250E7E86D4D14848AD36B5684E303E7CD20E11D0BD02071DF3$/);
   await axe(page, "act 3 recorded run");
 
+  // A replay is not the visitor protecting their wallet: no tick for "protect".
+  await expect(page.locator(".stepper__step.is-done")).toHaveCount(0);
   await page.getByRole("button", { name: "back to the live act" }).click();
   await expect(page.locator(".issue-title")).toHaveText("QoreX not found");
   await expect(page.getByRole("heading", { name: /this wallet survived/ })).toHaveCount(0);
