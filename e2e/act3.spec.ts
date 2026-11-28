@@ -124,6 +124,18 @@ test("act 3: protected only after the server's checks, then recorded after the r
   expect(href).toContain("#BuildBeforeQDay");
   await expect(page.getByRole("link", { name: "download image" })).toHaveAttribute("download", "i-survived-q-day.png");
   await axe(page, "act 3 protected + recorded");
+
+  // "try again" resets in place (no reload): result gone, still connected, a new session on the next send.
+  const navigations: string[] = [];
+  page.on("framenavigated", (f) => f === page.mainFrame() && navigations.push(f.url()));
+  await page.getByRole("button", { name: "try again" }).click();
+  await expect(page.getByRole("heading", { name: "your wallet survives q-day" })).toHaveCount(0);
+  await expect(page.getByRole("img", { name: /^Survivor card/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "send 0.000001 QOR to myself" })).toBeVisible();
+  expect(navigations).toEqual([]);
+  await page.getByRole("button", { name: "send 0.000001 QOR to myself" }).click();
+  await expect(page.getByRole("heading", { name: "your wallet survives q-day" })).toBeVisible();
+  await axe(page, "act 3 protected + recorded");
 });
 
 test("act 3: a failing check means no badge and no 'survived'", async ({ page }) => {

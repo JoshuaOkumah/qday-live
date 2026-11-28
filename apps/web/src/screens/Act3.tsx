@@ -216,6 +216,20 @@ export function Act3({
     }
   }
 
+  /** Start Act 3 over in place: new session (new memo nonce), no old result; stays connected if it was. */
+  function resetAct3() {
+    setVerify(null);
+    setSurvivor(null);
+    setSession(null);
+    setSentHash(null);
+    setShowDetails(false);
+    setIssue(null);
+    pollStarted.current = 0;
+    setStage(address ? "connected" : "ready");
+    setAnnouncement("Act 3 reset. Ready for a new transaction.");
+    headingRef.current?.focus();
+  }
+
   async function startReplay() {
     before.current = { stage, issue };
     setIssue(null);
@@ -424,9 +438,14 @@ export function Act3({
               </Button>
             )}
             {stage === "result" && isProtected && (
-              <Button variant="quiet" onClick={onRestart}>
-                watch it again from act 1
-              </Button>
+              <>
+                <Button variant="wallet" onClick={resetAct3}>
+                  try again
+                </Button>
+                <Button variant="quiet" onClick={onRestart}>
+                  watch it again from act 1
+                </Button>
+              </>
             )}
             {stage === "issue" && issue && <IssueActions issue={issue} address={address} onConnect={doConnect} onSend={doSend} />}
             {(stage === "ready" || stage === "issue") && (
