@@ -242,3 +242,13 @@ test("landing: first screen fits without scrolling; sections, proof links and th
   await page.getByRole("button", { name: "start" }).last().click();
   await expect(page.getByRole("heading", { name: "act 1 · break a wallet" })).toBeVisible();
 });
+
+test("act 2 details state the EVM window limit honestly", async ({ page }) => {
+  await page.route("**/api/**", (r) => r.fulfill({ status: 503, json: {} }));
+  await page.goto("/");
+  await page.getByRole("button", { name: "start" }).first().click();
+  await page.locator("nav[aria-label='acts']").getByRole("button", { name: "2 · try" }).click();
+  await page.getByText("how this test works").click();
+  await expect(page.getByText(/EVM side still accepts the classic key while an/)).toBeVisible();
+  await expect(page.getByText(/so keep windows short/)).toBeVisible();
+});

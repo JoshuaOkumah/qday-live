@@ -724,3 +724,7 @@
   color: var(--muted);
   overflow-wrap: anywhere;
 }
+.honest-note {
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--muted);
+}

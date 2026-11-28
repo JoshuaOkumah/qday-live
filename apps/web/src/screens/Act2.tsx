@@ -293,6 +293,10 @@ export function Act2({ onNext, onDone }: { onNext: () => void; onDone?: () => vo
           The demo account has an ML-DSA-87 key registered on chain (linked on the right), so the only thing missing is
           the post-quantum signature. If Diana accepted the transfer, this screen would say so.
         </p>
+        <p className="honest-note">
+          One honest limit: QoreChain&rsquo;s EVM side still accepts the classic key while an <Term name="EVM window" /> is
+          open, so keep windows short. This test uses the native lane, where both signatures are always required.
+        </p>
       </details>
 
       <p className="visually-hidden" aria-live="polite">
