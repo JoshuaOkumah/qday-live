@@ -204,3 +204,14 @@ test("every act says what is real: simulation banner on act 1, live banner on ac
   await expect(page.locator(".actbanner--live")).toHaveText("live · diana testnet");
   await expectNoAxeViolations(page, "act 3 with banner");
 });
+
+test("the opening screen wakes the server: /api/health is requested on first load", async ({ page }) => {
+  let pinged = 0;
+  await page.route("**/api/health", (r) => {
+    pinged++;
+    return r.fulfill({ json: { ok: true } });
+  });
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "start" }).first()).toBeVisible();
+  await expect.poll(() => pinged).toBeGreaterThan(0);
+});
