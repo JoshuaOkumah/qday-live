@@ -5,6 +5,8 @@ import { defineConfig, devices } from "@playwright/test";
 // without a server or the demo account; the app itself never fakes a result.
 export default defineConfig({
   testDir: "e2e",
+  // Scratch folders for live/screenshot runs never belong to the suite.
+  testIgnore: ["**/.*-tmp/**"],
   timeout: 60_000,
   reporter: "list",
   use: { baseURL: "http://localhost:4173", reducedMotion: "reduce" },
