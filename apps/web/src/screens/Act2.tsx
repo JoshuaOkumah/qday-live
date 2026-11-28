@@ -4,6 +4,7 @@ import { PixelIcon } from "../components/PixelIcon.js";
 import { Button, EvidenceBox, ItemCell, ItemSlot, Panel, Pill, PixelSpinner, type PillTone } from "../components/ui.js";
 import { act2Attack, act2Latest, ApiError, pingHealth, type Act2Run } from "../lib/api.js";
 import { useFocusOnMount } from "../lib/focus.js";
+import { recordedAct2Run } from "../data/act2-recorded.js";
 import { useReducedMotion } from "../lib/motion.js";
 
 type Stage = "idle" | "sending" | "result" | "error";
@@ -72,6 +73,8 @@ export function Act2({ onNext }: { onNext: () => void }) {
   const [recorded, setRecorded] = useState<Act2Run | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [announcement, setAnnouncement] = useState("");
+  /** The answer is taking long: almost always our free server waking up. */
+  const [slow, setSlow] = useState(false);
 
   // Wake the server and fetch the last real result while the visitor reads.
   useEffect(() => {
@@ -87,6 +90,11 @@ export function Act2({ onNext }: { onNext: () => void }) {
     setStage("sending");
     setError(null);
     setAnnouncement("Sending the classic-only transfer to Diana. Asking the network.");
+    setSlow(false);
+    const slowTimer = setTimeout(() => {
+      setSlow(true);
+      setAnnouncement("Our server is waking up. This can take up to a minute.");
+    }, 6000);
     try {
       const r = await act2Attack();
       setRun(r);
@@ -115,12 +123,17 @@ export function Act2({ onNext }: { onNext: () => void }) {
       if (err.lastKnown) setRecorded(err.lastKnown);
       setStage("error");
       setAnnouncement(ERROR_COPY[err.code] ?? err.message);
+    } finally {
+      clearTimeout(slowTimer);
+      setSlow(false);
     }
   }
 
   const outcome = stage === "result" && run ? outcomeOf(run) : null;
   const unavailable = stage === "error" && (error?.code === "network-unavailable" || error?.code === "server-unreachable");
-  const shown = run ?? recorded;
+  // While the server wakes (or if it can't be reached), show a real past run, labelled as such.
+  const fallback = (stage === "sending" && slow) || stage === "error" ? recordedAct2Run() : null;
+  const shown = run ?? recorded ?? fallback;
   const storyKey = outcome ?? stage;
   const storyLines = stage === "error" ? [ERROR_COPY[error?.code ?? "internal"] ?? "Something went wrong."] : STORY[storyKey];
 
@@ -188,7 +201,7 @@ export function Act2({ onNext }: { onNext: () => void }) {
                 attack: send with lock 1 only
               </Button>
             )}
-            {stage === "sending" && <PixelSpinner label="asking the network…" />}
+            {stage === "sending" && <PixelSpinner label={slow ? "waking our server… up to a minute" : "asking the network…"} />}
             {stage === "result" && (
               <>
                 <Button variant="primary" arrow onClick={onNext}>
@@ -210,6 +223,12 @@ export function Act2({ onNext }: { onNext: () => void }) {
               </>
             )}
           </div>
+          {stage === "sending" && slow && (
+            <p className="mono muted error-detail" role="status">
+              Our free server sleeps when nobody is using it, and it is waking up now. Meanwhile, Diana&rsquo;s reply from
+              an earlier real run is shown with the evidence, labelled with its date.
+            </p>
+          )}
           {stage === "error" && error && <p className="mono muted error-detail">error: {error.code} · {error.message}</p>}
         </div>
 

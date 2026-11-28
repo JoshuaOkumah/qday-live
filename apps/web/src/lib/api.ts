@@ -29,7 +29,7 @@ export interface Act2Result {
     memo: string;
     signatures: string;
     pqSignatureAttached: boolean;
-    bytes: number;
+    bytes?: number;
   };
   response: TxResponse;
   included: TxResponse | null;

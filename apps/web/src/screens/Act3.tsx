@@ -17,7 +17,7 @@ import {
 import { useFocusOnMount } from "../lib/focus.js";
 import { CHAIN_ID, INSTALL_LINKS, classify, connect, sendProtectedTx, waitForQorex, type WalletIssue } from "../lib/wallet.js";
 
-type Stage = "checking" | "ready" | "connecting" | "connected" | "signing" | "verifying" | "result" | "issue";
+type Stage = "checking" | "ready" | "connecting" | "connected" | "preparing" | "signing" | "verifying" | "result" | "issue";
 
 type Issue = WalletIssue | { kind: "server"; code: string; detail: string };
 
@@ -35,6 +35,7 @@ const STORY: Record<Exclude<Stage, "issue">, string[]> = {
   ],
   connecting: ["Asking QoreX to connect. Check the QoreX window."],
   connected: ["Connected. One transaction: 1 uqor from you, to you, with a memo that ties it to this visit."],
+  preparing: ["Getting a one-time memo for this visit from our server. If it was asleep, this can take up to a minute."],
   signing: ["Approve it in QoreX. QoreX adds the ML-DSA-87 signature, then sends it to Diana."],
   verifying: ["Sent. Now reading it back from Diana and checking every part. This can take a few seconds."],
   result: [],
@@ -165,6 +166,7 @@ export function Act3({ onRestart }: { onRestart: () => void }) {
     setIssue(null);
     try {
       // A fresh session per attempt: its nonce goes into the memo.
+      setStage("preparing");
       const s = session && Date.parse(session.expiresAt) > Date.now() + 60_000 ? session : await createAct3Session();
       setSession(s);
       setStage("signing");
@@ -275,6 +277,7 @@ export function Act3({ onRestart }: { onRestart: () => void }) {
                 send 1 uqor to myself
               </Button>
             )}
+            {stage === "preparing" && <PixelSpinner label="preparing… (waking our server if it was asleep)" />}
             {stage === "signing" && <PixelSpinner label="waiting for your approval in qorex…" />}
             {stage === "verifying" && <PixelSpinner label="asking the network…" />}
             {stage === "result" && !isProtected && (

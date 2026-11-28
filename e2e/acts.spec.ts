@@ -162,3 +162,25 @@ test("intro: survivors counter shows the chain's number, and nothing when unavai
   await expect(page.getByRole("button", { name: "start" })).toBeVisible();
   await expect(page.locator(".survivor-count")).toHaveCount(0);
 });
+
+test("act 2: a waking server shows a notice and a labelled past run, never a fake result", async ({ page }) => {
+  await page.route("**/api/health", (r) => r.fulfill({ json: { ok: true } }));
+  await page.route("**/api/act2/latest", (r) => r.abort("connectionrefused"));
+  await page.route("**/api/act2/attack", async (r) => {
+    await new Promise((res) => setTimeout(res, 9000));
+    await r.fulfill({ json: run() });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "start" }).click();
+  await page.getByRole("button", { name: "2 · try" }).click();
+  await page.getByRole("button", { name: "attack: send with lock 1 only" }).click();
+
+  await expect(page.getByText("waking our server… up to a minute")).toBeVisible({ timeout: 8000 });
+  await expect(page.getByText(/last recorded run · \d+ (h|days) ago/)).toBeVisible();
+  await expect(page.locator(".evidence__response")).toContainText("hybrid PQC signature required");
+  await expect(page.getByRole("img", { name: "held", exact: true })).toHaveCount(0);
+  await expectNoAxeViolations(page, "act 2 waking");
+
+  await expect(page.getByText("live · just now")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("img", { name: "held", exact: true })).toBeVisible();
+});
