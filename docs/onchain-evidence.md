@@ -38,9 +38,9 @@ code 20 · codespace pqc · txhash C5EDA45112C797BCBC0BF888E94A1D7DE4EC6F095E58D
 "account qor1zd093y0y6lglcv05pvrfxcvjp7zc58xzl9yf0s has a registered PQC key and must include the hybrid signature extension (hybrid mode: required): hybrid PQC signature required"
 ```
 
-## README screenshot run (28 Nov 2026, 18:02:05 UTC)
+## README screenshot run (29 Nov 2026, 15:11:53 UTC)
 
-`docs/screenshot-act2.png` is a live run on https://qday-live.vercel.app after the UI clarity pass (the floating act nav was hidden for the screenshot only). Diana: `code 20 · codespace pqc`, same raw_log as above, txhash `466DE0265FFCA543CFEE0377CE17B410F60385A27DBF65C8AA9F6366762346F5`.
+`docs/screenshot-act2.png` is a live run on https://qday-live.vercel.app after the takeover change (the floating act nav was hidden for the screenshot only). Right vault: the thief's classic-signed key swap on the protected demo account. Diana: `code 234 · codespace pqc · "account qor1zd093y0y6lglcv05pvrfxcvjp7zc58xzl9yf0s has a registered PQC key; register and migrate need its hybrid signature: PQC key maintenance from a keyed account needs the hybrid signature"`, txhash `AE88CD062CD174B635DFB42C1EAEE5D916763CF3368E749A4465C090A7A179EE` (refused before any block). Left vault: the recorded control-group takeover below. The previous screenshot (28 Nov, transfer refusal, txhash `466DE0265FFCA543CFEE0377CE17B410F60385A27DBF65C8AA9F6366762346F5`) showed the old Act 2.
 
 ## Control: account with no PQC key
 
