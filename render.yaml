@@ -25,6 +25,9 @@ services:
         sync: false
       - key: ACT2_ATTACKER_ADDRESS
         sync: false
+      # The thief's own ML-DSA-87 key (QRC1 recovery code) for the takeover attempt.
+      - key: ACT2_THIEF_RECOVERY_CODE
+        sync: false
       # Act 3 verifier (deploys/records SurvivorRegistry) and the registry address.
       - key: VERIFIER_PRIVATE_KEY
         sync: false
