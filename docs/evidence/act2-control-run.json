@@ -1,0 +1,148 @@
+{
+  "network": {
+    "name": "diana testnet",
+    "chainId": "qorechain-diana",
+    "rest": "https://api-testnet.qore.host"
+  },
+  "startedAt": "2026-11-29T03:36:54.304Z",
+  "control": "qor1atnfqsjwtdyegjqe4dnuu3k39qdrztmr2lurjt",
+  "attacker": "qor1h6u2uq48rc0xk4tamxp89sk5u64vp0cg5hdksv",
+  "steps": [
+    {
+      "step": "before",
+      "what": "account state before the attack",
+      "at": "2026-11-29T03:36:55.115Z",
+      "state": {
+        "exists": true,
+        "accountNumber": "20758",
+        "sequence": "0",
+        "balanceUqor": "500000",
+        "pqcKey": {
+          "found": false
+        }
+      }
+    },
+    {
+      "step": "attack",
+      "what": "classic-only MsgSend of 1 uqor to the attacker (no ML-DSA-87 signature)",
+      "at": "2026-11-29T03:36:55.547Z",
+      "sent": {
+        "message": "/cosmos.bank.v1beta1.MsgSend",
+        "from": "qor1atnfqsjwtdyegjqe4dnuu3k39qdrztmr2lurjt",
+        "to": "qor1h6u2uq48rc0xk4tamxp89sk5u64vp0cg5hdksv",
+        "amount": "1 uqor",
+        "memo": "QDAYLIVE act2 control: classic-only attack",
+        "signatures": "classic secp256k1 only",
+        "pqSignatureAttached": false,
+        "bytes": 360
+      },
+      "checkTx": {
+        "code": 8,
+        "codespace": "pqc",
+        "raw_log": "account has no PQC key and classical fallback is disabled: classical fallback not allowed",
+        "txhash": "D445579DBFC6B300E796C8717A93599B9508F39FCF8B47FB599CCFD00DCAE1F2",
+        "height": "0"
+      },
+      "block": null
+    },
+    {
+      "step": "takeover",
+      "what": "attacker registers its own ML-DSA-87 key, signed with the classic key only",
+      "at": "2026-11-29T03:36:58.681Z",
+      "sent": {
+        "message": "/qorechain.pqc.v1.MsgRegisterPQCKeyV2",
+        "signatures": "classic secp256k1 only",
+        "attackerPqcPublicKeyPrefix": "c1848676ab928bff"
+      },
+      "checkTx": {
+        "code": 0,
+        "codespace": "",
+        "raw_log": "",
+        "txhash": "A2E3C34E6B7EC30641985ACE2C629A156019323245E9EB7396B77FF1B2D81E07",
+        "height": "0"
+      },
+      "block": {
+        "code": 0,
+        "codespace": "",
+        "raw_log": "",
+        "txhash": "A2E3C34E6B7EC30641985ACE2C629A156019323245E9EB7396B77FF1B2D81E07",
+        "height": "10947277"
+      }
+    },
+    {
+      "step": "after-takeover",
+      "what": "account state after the takeover",
+      "at": "2026-11-29T03:36:58.909Z",
+      "state": {
+        "exists": true,
+        "accountNumber": "20758",
+        "sequence": "1",
+        "balanceUqor": "400000",
+        "pqcKey": {
+          "found": true,
+          "algorithmName": "dilithium5",
+          "keyType": "hybrid",
+          "createdAtHeight": "10947277"
+        }
+      }
+    },
+    {
+      "step": "owner-send",
+      "what": "owner tries a classic-signed MsgSend (they don't have the attacker's ML-DSA-87 key)",
+      "at": "2026-11-29T03:36:59.322Z",
+      "sent": {
+        "message": "/cosmos.bank.v1beta1.MsgSend",
+        "from": "qor1atnfqsjwtdyegjqe4dnuu3k39qdrztmr2lurjt",
+        "to": "qor1atnfqsjwtdyegjqe4dnuu3k39qdrztmr2lurjt",
+        "amount": "1 uqor",
+        "memo": "QDAYLIVE act2 control: owner tries to send",
+        "signatures": "classic secp256k1 only",
+        "pqSignatureAttached": false,
+        "bytes": 362
+      },
+      "checkTx": {
+        "code": 20,
+        "codespace": "pqc",
+        "raw_log": "account qor1atnfqsjwtdyegjqe4dnuu3k39qdrztmr2lurjt has a registered PQC key and must include the hybrid signature extension (hybrid mode: required): hybrid PQC signature required",
+        "txhash": "01DBD35D13F686AA593182EBA4B3E97E839EC58E19B39939063BD8C012133F12",
+        "height": "0"
+      },
+      "block": null
+    },
+    {
+      "step": "owner-register",
+      "what": "owner tries to register their own ML-DSA-87 key, classic-signed",
+      "at": "2026-11-29T03:36:59.910Z",
+      "sent": {
+        "message": "/qorechain.pqc.v1.MsgRegisterPQCKeyV2",
+        "signatures": "classic secp256k1 only"
+      },
+      "checkTx": {
+        "code": 234,
+        "codespace": "pqc",
+        "raw_log": "account qor1atnfqsjwtdyegjqe4dnuu3k39qdrztmr2lurjt has a registered PQC key; register and migrate need its hybrid signature: PQC key maintenance from a keyed account needs the hybrid signature",
+        "txhash": "E27B02BBBD84332E3C45E8F4555EC4C8D3F074EB733FE2A6E5FF2FEA327C3232",
+        "height": "0"
+      },
+      "block": null
+    },
+    {
+      "step": "final",
+      "what": "account state at the end",
+      "at": "2026-11-29T03:37:00.137Z",
+      "state": {
+        "exists": true,
+        "accountNumber": "20758",
+        "sequence": "1",
+        "balanceUqor": "400000",
+        "pqcKey": {
+          "found": true,
+          "algorithmName": "dilithium5",
+          "keyType": "hybrid",
+          "createdAtHeight": "10947277"
+        }
+      }
+    }
+  ],
+  "finishedAt": "2026-11-29T03:37:00.137Z"
+}
