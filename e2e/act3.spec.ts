@@ -123,6 +123,38 @@ test("act 3: protected only after the server's checks, then recorded after the r
   expect(href).toContain("CDCDCDCD…CDCDCD");
   expect(href).toContain("#BuildBeforeQDay");
   await expect(page.getByRole("link", { name: "download image" })).toHaveAttribute("download", "i-survived-q-day.png");
+  // Download gives a real PNG file.
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "download image" }).click()]);
+  expect(dl.suggestedFilename()).toBe("i-survived-q-day.png");
+  const { size } = await import("node:fs").then((fs) => dl.path().then((p) => fs.statSync(p)));
+  expect(size).toBeGreaterThan(5_000);
+  // "post on x" hands X the image too.
+  await page.context().route("https://x.com/**", (r) => r.fulfill({ body: "x stub" }));
+  if (test.info().project.name === "phone") {
+    // Phones: the share sheet gets the PNG and the post text together.
+    await page.evaluate(() => {
+      const w = window as unknown as { __shared?: unknown };
+      Object.assign(navigator, {
+        canShare: () => true,
+        share: async (d: ShareData) => {
+          w.__shared = { n: d.files?.length, type: d.files?.[0]?.type, name: d.files?.[0]?.name, text: d.text };
+        },
+      });
+    });
+    await page.getByRole("link", { name: "post on x" }).click();
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { __shared?: unknown }).__shared))
+      .toMatchObject({ n: 1, type: "image/png", name: "i-survived-q-day.png", text: expect.stringContaining("#BuildBeforeQDay") });
+  } else {
+    // Laptops: the image is copied, then X opens with the text, and the page says to paste.
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    const [popup] = await Promise.all([page.waitForEvent("popup"), page.getByRole("link", { name: "post on x" }).click()]);
+    await popup.waitForURL(/x\.com\/intent\/tweet\?text=I(%20|\+)survived/);
+    await popup.close();
+    await expect(page.getByRole("status").filter({ hasText: "Image copied" })).toBeVisible();
+    const types = await page.evaluate(async () => (await navigator.clipboard.read()).flatMap((i) => i.types));
+    expect(types).toContain("image/png");
+  }
   await axe(page, "act 3 protected + recorded");
 
   // "try again" resets in place (no reload): result gone, still connected, a new session on the next send.

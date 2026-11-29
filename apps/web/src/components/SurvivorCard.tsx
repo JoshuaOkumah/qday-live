@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import { ICONS } from "./PixelIcon.js";
 
 const SITE = "https://qday-live.vercel.app";
@@ -72,7 +72,7 @@ function notchedFrame(ctx: CanvasRenderingContext2D, x: number, y: number, w: nu
   ctx.stroke();
 }
 
-async function drawCard(p: SurvivorCardProps): Promise<string> {
+async function drawCard(p: SurvivorCardProps): Promise<Blob> {
   await Promise.all([
     document.fonts.load('600 64px "Pixelify Sans"'),
     document.fonts.load('400 26px "IBM Plex Mono"'),
@@ -152,39 +152,98 @@ async function drawCard(p: SurvivorCardProps): Promise<string> {
   ctx.fillStyle = C.muted;
   ctx.fillText("#BuildBeforeQDay", x + ctx.measureText(SITE_SHORT).width + 160, 536);
 
-  return canvas.toDataURL("image/png");
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("could not draw the card"))), "image/png"),
+  );
+}
+
+/** Phones and tablets: the share sheet can hand X the image and the text together. */
+function canShareImage(file: File): boolean {
+  try {
+    return window.matchMedia("(pointer: coarse)").matches && !!navigator.canShare?.({ files: [file] });
+  } catch {
+    return false;
+  }
+}
+
+async function copyImage(blob: Blob): Promise<boolean> {
+  try {
+    if (typeof ClipboardItem === "undefined" || !navigator.clipboard?.write) return false;
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function SurvivorCard(props: SurvivorCardProps) {
   const { txHash, qorAddress, recordedOn } = props;
-  const [src, setSrc] = useState<string | null>(null);
+  const [card, setCard] = useState<{ blob: Blob; url: string } | null>(null);
+  const [note, setNote] = useState("");
   useEffect(() => {
     let live = true;
-    void drawCard({ txHash, qorAddress, recordedOn }).then((url) => live && setSrc(url));
+    let url = "";
+    void drawCard({ txHash, qorAddress, recordedOn })
+      .then((blob) => {
+        if (!live) return;
+        url = URL.createObjectURL(blob);
+        setCard({ blob, url });
+      })
+      .catch(() => live && setNote("Couldn't draw the card image in this browser; the post text still works."));
     return () => {
       live = false;
+      if (url) URL.revokeObjectURL(url);
     };
   }, [txHash, qorAddress, recordedOn]);
 
   const text = cardText(props);
+  const fileName = recordedOn ? "q-day-recorded-run.png" : "i-survived-q-day.png";
   const postUrl = `https://x.com/intent/tweet?text=${encodeURIComponent(text.post)}`;
+
+  // The link still works on its own (text only). With the image ready we do better:
+  // phones get the share sheet with image + text; laptops get the image copied, then X opens to paste it.
+  async function post(e: MouseEvent<HTMLAnchorElement>) {
+    if (!card) return;
+    e.preventDefault();
+    const file = new File([card.blob], fileName, { type: "image/png" });
+    if (canShareImage(file)) {
+      try {
+        await navigator.share({ files: [file], text: text.post });
+        setNote("");
+        return;
+      } catch (err) {
+        if ((err as Error).name === "AbortError") return;
+      }
+    }
+    const copied = await copyImage(card.blob);
+    window.open(postUrl, "_blank", "noopener,noreferrer");
+    setNote(
+      copied
+        ? "Image copied. In the X window, paste it into your post (Ctrl+V, or ⌘V on a Mac)."
+        : "X opened with the text. To add the image, use download image, then attach it in X.",
+    );
+  }
+
   return (
     <figure className="survivorcard">
-      {src ? (
-        <img className="survivorcard__img" src={src} alt={text.alt} width={1200} height={630} />
+      {card ? (
+        <img className="survivorcard__img" src={card.url} alt={text.alt} width={1200} height={630} />
       ) : (
         <div className="survivorcard__img survivorcard__img--loading" role="img" aria-label="drawing the survivor card" />
       )}
       <figcaption className="survivorcard__actions">
-        <a className="btn px btn--wallet btn--small" href={postUrl} target="_blank" rel="noreferrer">
+        <a className="btn px btn--wallet btn--small" href={postUrl} target="_blank" rel="noreferrer" onClick={post}>
           post on x
         </a>
-        {src && (
-          <a className="btn px btn--quiet btn--small" href={src} download={recordedOn ? "q-day-recorded-run.png" : "i-survived-q-day.png"}>
+        {card && (
+          <a className="btn px btn--quiet btn--small" href={card.url} download={fileName}>
             download image
           </a>
         )}
       </figcaption>
+      <p className="survivorcard__note muted" role="status">
+        {note}
+      </p>
     </figure>
   );
 }
