@@ -38,7 +38,7 @@ export function App(): JSX.Element {
       </a>
       <GameFrame meta={screen === "intro" ? undefined : <Stepper current={screen} done={done} />} banner={banner}>
         <div id="content">
-          {screen === "intro" && <Intro onStart={() => setScreen("act1")} />}
+          {screen === "intro" && <Intro onStart={() => setScreen("act1")} onProtect={() => setScreen("act3")} />}
           {screen === "act1" && <Act1 onNext={() => setScreen("act2")} onDone={() => finish("act1")} />}
           {screen === "act2" && <Act2 onNext={() => setScreen("act3")} onDone={() => finish("act2")} />}
           {screen === "act3" && (

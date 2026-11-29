@@ -1,6 +1,7 @@
 import { PixelIcon } from "../components/PixelIcon.js";
 import { SurvivorCount } from "../components/SurvivorCount.js";
 import { Term } from "../components/Term.js";
+import { WalletCheck } from "../components/WalletCheck.js";
 import { Button, ItemSlot, Panel, Pill } from "../components/ui.js";
 import { useFocusOnMount } from "../lib/focus.js";
 
@@ -20,7 +21,7 @@ const PROOF = {
 
 const short = (h: string) => `${h.slice(0, 10)}…${h.slice(-6)}`;
 
-export function Intro({ onStart }: { onStart: () => void }) {
+export function Intro({ onStart, onProtect }: { onStart: () => void; onProtect?: () => void }) {
   const headingRef = useFocusOnMount<HTMLHeadingElement>();
   return (
     <main className="intro">
@@ -94,6 +95,10 @@ export function Intro({ onStart }: { onStart: () => void }) {
           </div>
         </dl>
       </section>
+
+      <div className="landing">
+        <WalletCheck onProtect={onProtect} />
+      </div>
 
       <section className="landing" aria-labelledby="proof-title">
         <h2 id="proof-title">proof</h2>

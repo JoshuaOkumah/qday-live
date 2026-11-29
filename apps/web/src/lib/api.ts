@@ -222,3 +222,42 @@ export async function getSurvivorStats(): Promise<SurvivorStats | null> {
     return null;
   }
 }
+
+/* ---------- "Is my wallet protected?" (server proxies Diana's REST; read-only) ---------- */
+
+export interface RawReply {
+  url: string;
+  status: number;
+  body: unknown;
+}
+
+export interface WalletCheck {
+  address: string;
+  network: { name: string; chainId: string; rest: string };
+  checkedAt: string;
+  publicKey: { accountOnChain: boolean; exposed: boolean; type: string | null };
+  pqcKey: { registered: boolean; algorithm: string | null; keyType: string | null; possessionProven: boolean | null; sinceHeight: string | null };
+  evmWindow: { open: boolean; expiryHeight: string | null; remainingBlocks: string | null; remainingTxs: string | null };
+  protected: boolean;
+  raw: { account: RawReply; pqcKey: RawReply; evmWindow: RawReply };
+}
+
+export type WalletCheckErrorCode = "bad-address" | "network-unavailable" | "rate-limited" | "server-unreachable" | "not-configured" | "internal";
+
+export class WalletCheckError extends Error {
+  constructor(
+    readonly code: WalletCheckErrorCode,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+export async function checkWallet(address: string): Promise<WalletCheck> {
+  try {
+    return await request<WalletCheck>(`/api/wallet/${encodeURIComponent(address)}`, undefined, 60_000);
+  } catch (e) {
+    if (e instanceof ApiError) throw new WalletCheckError(e.code as WalletCheckErrorCode, e.message);
+    throw new WalletCheckError("internal", String(e));
+  }
+}

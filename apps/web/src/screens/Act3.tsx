@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { getQorexNative } from "@qorechain/qorex-types";
 import { Dialogue } from "../components/Dialogue.js";
 import { SurvivorCard } from "../components/SurvivorCard.js";
+import { WalletCheck } from "../components/WalletCheck.js";
 import { SurvivorCount } from "../components/SurvivorCount.js";
 import { PixelIcon } from "../components/PixelIcon.js";
 import { Button, EvidenceBox, ItemSlot, Panel, Pill, PixelSpinner, type PillTone } from "../components/ui.js";
@@ -508,6 +509,13 @@ export function Act3({
           {verify && !verify.protected && <ChecksPanel verify={verify} />}
           {verify?.protected && survivor && <RecordPanel survivor={survivor} registry={verify.registry} onRetry={doRetryRecording} recorded={replaying} />}
         </div>
+      </div>
+
+      <div className="act3-walletcheck">
+        <WalletCheck
+          initialAddress={address}
+          protectHint="To add one: open QoreX and follow its prompt to register your post-quantum key (it does this once, from inside the wallet), then use the steps above."
+        />
       </div>
 
       <details className="tech">
