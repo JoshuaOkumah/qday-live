@@ -21,7 +21,8 @@
     "test:contracts": "npm test -w contracts",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test:e2e": "playwright test",
-    "cover": "tsx e2e/cover.render.ts"
+    "cover": "tsx e2e/cover.render.ts",
+    "test:live": "playwright test -c e2e-live/playwright.config.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

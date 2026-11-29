@@ -34,3 +34,5 @@ Thumbs.db
 apps/server/act2-latest.json
 apps/server/survivors.json
 .vercel
+playwright-report-live/
+test-results-live/
