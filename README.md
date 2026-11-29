@@ -64,7 +64,7 @@ Needs Node 20.11+.
 
 ```sh
 npm install
-npm test                 # ecc-lab (25) + server (36) unit tests
+npm test                 # ecc-lab (25) + server (36) + survivor-card (14) unit tests
 npm run test:contracts   # SurvivorRegistry (Hardhat, simulated network)
 npm run test:e2e         # Playwright + axe on laptop and phone sizes
 npm run dev              # web on http://localhost:5173

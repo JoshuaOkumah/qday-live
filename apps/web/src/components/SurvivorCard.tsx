@@ -1,4 +1,4 @@
-import { useEffect, useState, type MouseEvent } from "react";
+import { useEffect, useState } from "react";
 import { ICONS } from "./PixelIcon.js";
 
 const SITE = "https://qday-live.vercel.app";
@@ -17,17 +17,23 @@ export interface SurvivorCardProps {
 const shortHash = (h: string) => `${h.slice(0, 8)}…${h.slice(-6)}`;
 const shortAddr = (a: string) => `${a.slice(0, 10)}…${a.slice(-4)}`;
 
+/** The share page (apps/web/api/card.ts): checks the tx on Diana, then serves the card X shows under the post. */
+export const cardUrl = (txHash: string, recorded: boolean) => `${SITE}/card/${txHash.toUpperCase()}${recorded ? "?run=recorded" : ""}`;
+
 export function cardText({ txHash, recordedOn }: SurvivorCardProps) {
   const tx = shortHash(txHash);
+  const url = cardUrl(txHash, !!recordedOn);
   if (recordedOn) {
     return {
+      cardUrl: url,
       alt: `Survivor card, recorded run from ${recordedOn}: a wallet survived Q-Day on QoreChain. Its transaction ${tx} carries a verified ML-DSA-87 signature. ${SITE_SHORT}`,
-      post: `Watched a recorded run on Q-Day Live: a QoreChain wallet whose transaction carries a verified ML-DSA-87 post-quantum signature (${tx}). Try it yourself: ${SITE} #BuildBeforeQDay`,
+      post: `Watched a recorded run on Q-Day Live: a QoreChain wallet whose transaction carries a verified ML-DSA-87 post-quantum signature (${tx}). Proof, and try it yourself: ${url} #BuildBeforeQDay`,
     };
   }
   return {
+    cardUrl: url,
     alt: `Survivor card: I survived Q-Day on QoreChain. My transaction ${tx} carries a verified ML-DSA-87 signature. ${SITE_SHORT}`,
-    post: `I survived Q-Day on QoreChain: my wallet's transaction carries a verified ML-DSA-87 post-quantum signature (${tx}). Try it: ${SITE} #BuildBeforeQDay`,
+    post: `I survived Q-Day on QoreChain: my wallet's transaction carries a verified ML-DSA-87 post-quantum signature (${tx}). Proof, and try it: ${url} #BuildBeforeQDay`,
   };
 }
 
@@ -157,20 +163,10 @@ async function drawCard(p: SurvivorCardProps): Promise<Blob> {
   );
 }
 
-/** Phones and tablets: the share sheet can hand X the image and the text together. */
-function canShareImage(file: File): boolean {
+/** Phones and in-app wallet browsers (QoreX) often can't save files: there, "save image" opens the card page instead. */
+function isTouch(): boolean {
   try {
-    return window.matchMedia("(pointer: coarse)").matches && !!navigator.canShare?.({ files: [file] });
-  } catch {
-    return false;
-  }
-}
-
-async function copyImage(blob: Blob): Promise<boolean> {
-  try {
-    if (typeof ClipboardItem === "undefined" || !navigator.clipboard?.write) return false;
-    await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-    return true;
+    return window.matchMedia("(pointer: coarse)").matches;
   } catch {
     return false;
   }
@@ -178,18 +174,20 @@ async function copyImage(blob: Blob): Promise<boolean> {
 
 export function SurvivorCard(props: SurvivorCardProps) {
   const { txHash, qorAddress, recordedOn } = props;
-  const [card, setCard] = useState<{ blob: Blob; url: string } | null>(null);
-  const [note, setNote] = useState("");
+  const [src, setSrc] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [touch] = useState(isTouch);
   useEffect(() => {
     let live = true;
     let url = "";
+    setFailed(false);
     void drawCard({ txHash, qorAddress, recordedOn })
       .then((blob) => {
         if (!live) return;
         url = URL.createObjectURL(blob);
-        setCard({ blob, url });
+        setSrc(url);
       })
-      .catch(() => live && setNote("Couldn't draw the card image in this browser; the post text still works."));
+      .catch(() => live && setFailed(true));
     return () => {
       live = false;
       if (url) URL.revokeObjectURL(url);
@@ -200,49 +198,32 @@ export function SurvivorCard(props: SurvivorCardProps) {
   const fileName = recordedOn ? "q-day-recorded-run.png" : "i-survived-q-day.png";
   const postUrl = `https://x.com/intent/tweet?text=${encodeURIComponent(text.post)}`;
 
-  // The link still works on its own (text only). With the image ready we do better:
-  // phones get the share sheet with image + text; laptops get the image copied, then X opens to paste it.
-  async function post(e: MouseEvent<HTMLAnchorElement>) {
-    if (!card) return;
-    e.preventDefault();
-    const file = new File([card.blob], fileName, { type: "image/png" });
-    if (canShareImage(file)) {
-      try {
-        await navigator.share({ files: [file], text: text.post });
-        setNote("");
-        return;
-      } catch (err) {
-        if ((err as Error).name === "AbortError") return;
-      }
-    }
-    const copied = await copyImage(card.blob);
-    window.open(postUrl, "_blank", "noopener,noreferrer");
-    setNote(
-      copied
-        ? "Image copied. In the X window, paste it into your post (Ctrl+V, or ⌘V on a Mac)."
-        : "X opened with the text. To add the image, use download image, then attach it in X.",
-    );
-  }
-
   return (
     <figure className="survivorcard">
-      {card ? (
-        <img className="survivorcard__img" src={card.url} alt={text.alt} width={1200} height={630} />
+      {src ? (
+        <img className="survivorcard__img" src={src} alt={text.alt} width={1200} height={630} />
+      ) : failed ? (
+        <p className="survivorcard__note muted">This browser couldn&rsquo;t draw the card here; the card page still has it.</p>
       ) : (
         <div className="survivorcard__img survivorcard__img--loading" role="img" aria-label="drawing the survivor card" />
       )}
       <figcaption className="survivorcard__actions">
-        <a className="btn px btn--wallet btn--small" href={postUrl} target="_blank" rel="noreferrer" onClick={post}>
+        <a className="btn px btn--wallet btn--small" href={postUrl} target="_blank" rel="noreferrer">
           post on x
         </a>
-        {card && (
-          <a className="btn px btn--quiet btn--small" href={card.url} download={fileName}>
+        {src && !touch ? (
+          <a className="btn px btn--quiet btn--small" href={src} download={fileName}>
             download image
+          </a>
+        ) : (
+          <a className="btn px btn--quiet btn--small" href={text.cardUrl} target="_blank" rel="noreferrer">
+            save image
           </a>
         )}
       </figcaption>
-      <p className="survivorcard__note muted" role="status">
-        {note}
+      <p className="survivorcard__note muted">
+        The post links to your card page, so X shows this card under it.
+        {touch || !src ? " To save the image, open the card page and long-press it." : ""}
       </p>
     </figure>
   );

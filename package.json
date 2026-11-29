@@ -17,7 +17,7 @@
     "dev": "npm run dev -w apps/web",
     "dev:server": "npm run dev -w apps/server",
     "build": "npm run build -w apps/web",
-    "test": "npm test -w packages/ecc-lab -w apps/server",
+    "test": "npm test -w packages/ecc-lab -w apps/server -w apps/web",
     "test:contracts": "npm test -w contracts",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test:e2e": "playwright test",

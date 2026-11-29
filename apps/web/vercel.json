@@ -2,5 +2,12 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
   "buildCommand": "npm run build",
-  "outputDirectory": "dist"
+  "outputDirectory": "dist",
+  "functions": {
+    "api/card-image.ts": { "includeFiles": "api/_fonts/**" }
+  },
+  "rewrites": [
+    { "source": "/card/:tx([0-9A-Fa-f]{64}).png", "destination": "/api/card-image?tx=:tx" },
+    { "source": "/card/:tx([0-9A-Fa-f]{64})", "destination": "/api/card?tx=:tx" }
+  ]
 }

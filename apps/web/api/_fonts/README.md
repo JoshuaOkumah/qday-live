@@ -1,0 +1,1 @@
+Copies of the Fontsource WOFF files (Pixelify Sans 600, IBM Plex Mono 400/600) for the survivor-card image function. Satori can't read WOFF2, so these are the WOFF builds. Both fonts are under the SIL Open Font License 1.1.
