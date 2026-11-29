@@ -12,7 +12,33 @@ export interface TxResponse {
 
 export type Verdict = "refused" | "accepted" | "pending";
 
-export interface Act2Result {
+export interface Act2Sent {
+  message: string;
+  from: string;
+  /** Transfer only. */
+  to?: string;
+  amount?: string;
+  /** Takeover only: which key the thief tried to register. */
+  newKey?: string;
+  memo: string;
+  signatures: string;
+  pqSignatureAttached: boolean;
+  bytes?: number;
+}
+
+/** One classic-only attempt and Diana's answer. */
+export interface Act2Attempt {
+  sent: Act2Sent;
+  response: TxResponse;
+  included: TxResponse | null;
+  verdict: Verdict;
+  pqRelated: boolean;
+  txUrl: string | null;
+}
+
+/** Top-level fields = the takeover attempt (swap in the thief's ML-DSA-87 key); `transfer` = the MsgSend tried after it. */
+export interface Act2Result extends Act2Attempt {
+  kind: "takeover";
   id: string;
   ranAt: string;
   network: { name: string; chainId: string; rest: string };
@@ -21,21 +47,7 @@ export interface Act2Result {
     pqcKey: { registered: boolean; algorithm?: string; keyType?: string; sinceHeight?: string };
   };
   attacker: { address: string };
-  sent: {
-    message: string;
-    from: string;
-    to: string;
-    amount: string;
-    memo: string;
-    signatures: string;
-    pqSignatureAttached: boolean;
-    bytes?: number;
-  };
-  response: TxResponse;
-  included: TxResponse | null;
-  verdict: Verdict;
-  pqRelated: boolean;
-  txUrl: string | null;
+  transfer: Act2Attempt | null;
 }
 
 export interface Act2Run {

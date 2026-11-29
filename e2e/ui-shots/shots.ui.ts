@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { RECORDED_ACT2 } from "../../apps/web/src/data/act2-recorded.js";
 
 // Real wallet-check replies from Diana (captured 29 Nov 2026 with apps/server/src/wallet/check.ts).
 const WALLET = JSON.parse(readFileSync("e2e/ui-shots/wallet-recorded.json", "utf8"));
@@ -8,18 +9,8 @@ const WALLET = JSON.parse(readFileSync("e2e/ui-shots/wallet-recorded.json", "utf
 const PHASE = process.env.PHASE ?? "before";
 const out = (name: string, device: string) => `docs/ui-pass/${PHASE}/${name}-${device}.png`;
 
-const ACT2 = {
-  cached: false, ageMs: 50,
-  result: {
-    id: "x", ranAt: "2026-11-27T14:56:08.000Z",
-    network: { name: "diana testnet", chainId: "qorechain-diana", rest: "https://api-testnet.qore.host" },
-    demo: { address: "qor1zd093y0y6lglcv05pvrfxcvjp7zc58xzl9yf0s", pqcKey: { registered: true, algorithm: "dilithium5", keyType: "hybrid", sinceHeight: "10855188" } },
-    attacker: { address: "qor1h6u2uq48rc0xk4tamxp89sk5u64vp0cg5hdksv" },
-    sent: { message: "/cosmos.bank.v1beta1.MsgSend", from: "qor1zd093y0y6lglcv05pvrfxcvjp7zc58xzl9yf0s", to: "qor1h6u2uq48rc0xk4tamxp89sk5u64vp0cg5hdksv", amount: "1 uqor", memo: "QDAYLIVE v1 act2 classic-only f454fc10", signatures: "classic secp256k1 only", pqSignatureAttached: false },
-    response: { code: 20, codespace: "pqc", raw_log: "account qor1zd093y0y6lglcv05pvrfxcvjp7zc58xzl9yf0s has a registered PQC key and must include the hybrid signature extension (hybrid mode: required): hybrid PQC signature required", txhash: "E5B544E4A1200D966DBC25B40DC40416BFD7617FFA159495618B125988431A22", height: "0" },
-    included: null, verdict: "refused", pqRelated: true, txUrl: null,
-  },
-};
+// The real 29 Nov takeover-refused run (docs/evidence/act2-takeover-refused-run.json).
+const ACT2 = { cached: false, ageMs: 50, result: RECORDED_ACT2 };
 
 const ME = "qor1kyak37z3h37cyykll34a28hnr59p0eqcjmpuj3";
 const F699 = "F699BE1BF3104956D8F2792A82EAD4E9F4E9F97AC7B7FD5DAEEC760C5B660EDD";
@@ -90,7 +81,7 @@ test("screens", async ({ page }, info) => {
 
   await nav(page, "2 · try");
   if (PHASE.startsWith("extras")) await page.screenshot({ path: out("2a-act2-idle", d), fullPage: true });
-  await page.getByRole("button", { name: "attack: send with lock 1 only" }).click();
+  await page.getByRole("button", { name: "attack: swap lock 2 using lock 1 only" }).click();
   await expect(page.getByText("refused by diana · post-quantum check").first()).toBeVisible();
   await page.screenshot({ path: out("2-act2-refused", d), fullPage: true });
 

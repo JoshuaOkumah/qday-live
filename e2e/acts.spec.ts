@@ -57,21 +57,38 @@ function run(over: Record<string, unknown> = {}, cached = false) {
         pqcKey: { registered: true, algorithm: "dilithium5", keyType: "hybrid", sinceHeight: "100" },
       },
       attacker: { address: "qor1testattacker0000000000000000000000000" },
+      kind: "takeover",
       sent: {
-        message: "/cosmos.bank.v1beta1.MsgSend",
+        message: "/qorechain.pqc.v1.MsgRegisterPQCKeyV2",
         from: "qor1testdemoaccount000000000000000000000",
-        to: "qor1testattacker0000000000000000000000000",
-        amount: "1 uqor",
-        memo: "QDAYLIVE v1 act2 classic-only test",
+        newKey: "the thief's own ML-DSA-87 key (TEST STUB…)",
+        memo: "QDAYLIVE v1 act2 takeover test",
         signatures: "classic secp256k1 only",
         pqSignatureAttached: false,
-        bytes: 200,
+        bytes: 7500,
       },
-      response: { code: 8, codespace: "pqc", raw_log: "TEST STUB: hybrid signature required", txhash: HASH, height: "0" },
+      response: { code: 234, codespace: "pqc", raw_log: "TEST STUB: PQC key maintenance needs the hybrid signature", txhash: HASH, height: "0" },
       included: null,
       verdict: "refused",
       pqRelated: true,
       txUrl: null,
+      transfer: {
+        sent: {
+          message: "/cosmos.bank.v1beta1.MsgSend",
+          from: "qor1testdemoaccount000000000000000000000",
+          to: "qor1testattacker0000000000000000000000000",
+          amount: "1 uqor",
+          memo: "QDAYLIVE v1 act2 classic-only test",
+          signatures: "classic secp256k1 only",
+          pqSignatureAttached: false,
+          bytes: 200,
+        },
+        response: { code: 20, codespace: "pqc", raw_log: "TEST STUB: transfer hybrid signature required", txhash: "CD".repeat(32), height: "0" },
+        included: null,
+        verdict: "refused",
+        pqRelated: true,
+        txUrl: null,
+      },
       ...over,
     },
   };
@@ -92,12 +109,21 @@ test("act 2: the badge appears only after Diana's refusal arrives", async ({ pag
   await expect(page.getByRole("img", { name: "held", exact: true })).toHaveCount(0);
   await expectNoAxeViolations(page, "act 2 idle");
 
-  await page.getByRole("button", { name: "attack: send with lock 1 only" }).click();
+  await page.getByRole("button", { name: "attack: swap lock 2 using lock 1 only" }).click();
   await expect(page.getByText("refused by diana · post-quantum check")).toBeVisible();
   await expect(page.getByRole("img", { name: "held", exact: true })).toBeVisible();
-  await expect(page.getByText("TEST STUB: hybrid signature required")).toBeVisible();
+  await expect(page.getByText("TEST STUB: PQC key maintenance needs the hybrid signature")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "with a second lock, the thief can't add theirs." })).toBeVisible();
   await expect(page.getByRole("region", { name: "diana's answer" }).locator(".evidence__tx")).toContainText(HASH);
-  await expect(page.getByText("not attached")).toBeVisible();
+  const sent = page.getByRole("region", { name: "what the thief sent" });
+  await expect(sent).toContainText("/qorechain.pqc.v1.MsgRegisterPQCKeyV2");
+  await expect(sent).toContainText("not attached");
+  // The transfer attempt is in the details: its verdict visible, Diana's raw reply one tap away.
+  const transfer = page.getByRole("region", { name: "also tried: a transfer" });
+  await expect(transfer).toContainText("refused by diana · code 20");
+  await expect(page.getByText("TEST STUB: transfer hybrid signature required")).toBeHidden();
+  await transfer.getByText(/0\.000001 QOR to the thief/).click();
+  await expect(page.getByText("TEST STUB: transfer hybrid signature required")).toBeVisible();
   await expectNoAxeViolations(page, "act 2 held");
 });
 
@@ -107,7 +133,7 @@ test("act 2: the left vault shows the recorded takeover run, labelled, with Dian
   await expect(left).toContainText("lock 2 · none registered");
   await expect(page.getByText("lock 2 · thief's key")).toHaveCount(0);
 
-  await page.getByRole("button", { name: "attack: send with lock 1 only" }).click();
+  await page.getByRole("button", { name: "attack: swap lock 2 using lock 1 only" }).click();
   await expect(left).toContainText("lock 2 · thief's key");
   await expect(left).toContainText("recorded run · 29 nov 2026");
   // Diana's verbatim replies from the recorded run (docs/evidence/act2-control-run.json).
@@ -128,7 +154,7 @@ test("act 2: a refusal for another reason does not claim the second lock held", 
     status: 200,
     body: run({ response: { code: 13, codespace: "sdk", raw_log: "TEST STUB: insufficient fee", txhash: HASH, height: "0" }, pqRelated: false }),
   });
-  await page.getByRole("button", { name: "attack: send with lock 1 only" }).click();
+  await page.getByRole("button", { name: "attack: swap lock 2 using lock 1 only" }).click();
   await expect(page.getByText("refused by diana · other reason")).toBeVisible();
   await expect(page.getByRole("img", { name: "held", exact: true })).toHaveCount(0);
 });
@@ -145,7 +171,7 @@ test("act 2: if Diana accepts, the screen says so", async ({ page }) => {
       txUrl: `https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/${HASH}`,
     }),
   });
-  await page.getByRole("button", { name: "attack: send with lock 1 only" }).click();
+  await page.getByRole("button", { name: "attack: swap lock 2 using lock 1 only" }).click();
   await expect(page.getByText("accepted by diana")).toBeVisible();
   await expect(page.getByRole("img", { name: "held", exact: true })).toHaveCount(0);
   await expect(page.getByRole("link", { name: HASH })).toHaveAttribute("href", /cosmos\/tx\/v1beta1\/txs/);
@@ -157,7 +183,7 @@ test("act 2: network down shows the grey slot and the last recorded run, labelle
     status: 502,
     body: { error: "network-unavailable", message: "network unavailable: fetch failed", lastKnown: run({}, true) },
   });
-  await page.getByRole("button", { name: "attack: send with lock 1 only" }).click();
+  await page.getByRole("button", { name: "attack: swap lock 2 using lock 1 only" }).click();
   // The status pill is visually hidden in the compact phone stage, but still read out.
   await expect(page.getByText("network unavailable", { exact: true })).toBeAttached();
   await expect(page.getByText(/last recorded run · 2 min ago/)).toBeVisible();
@@ -172,7 +198,7 @@ test("act 2: server asleep with no cached result still links to recorded evidenc
   await page.goto("/");
   await page.getByRole("button", { name: "start" }).first().click();
   await page.getByRole("button", { name: "2 · try" }).click();
-  await page.getByRole("button", { name: "attack: send with lock 1 only" }).click();
+  await page.getByRole("button", { name: "attack: swap lock 2 using lock 1 only" }).click();
   await expect(page.getByRole("link", { name: "docs/onchain-evidence.md" })).toBeVisible();
   await expect(page.getByRole("img", { name: "held", exact: true })).toHaveCount(0);
   await expectNoAxeViolations(page, "act 2 server unreachable");
@@ -204,11 +230,11 @@ test("act 2: a waking server shows a notice and a labelled past run, never a fak
   await page.goto("/");
   await page.getByRole("button", { name: "start" }).first().click();
   await page.getByRole("button", { name: "2 · try" }).click();
-  await page.getByRole("button", { name: "attack: send with lock 1 only" }).click();
+  await page.getByRole("button", { name: "attack: swap lock 2 using lock 1 only" }).click();
 
   await expect(page.getByText("waking our server… up to a minute")).toBeVisible({ timeout: 8000 });
-  await expect(page.getByText(/last recorded run · \d+ (h|days) ago/)).toBeVisible();
-  await expect(page.getByRole("region", { name: "diana's answer" }).locator(".evidence__response")).toContainText("hybrid PQC signature required");
+  await expect(page.getByText(/last recorded run · \d+ ?(s|min|h|days) ago/)).toBeVisible();
+  await expect(page.getByRole("region", { name: "diana's answer" }).locator(".evidence__response")).toContainText("PQC key maintenance from a keyed account needs the hybrid signature");
   await expect(page.getByRole("img", { name: "held", exact: true })).toHaveCount(0);
   await expectNoAxeViolations(page, "act 2 waking");
 

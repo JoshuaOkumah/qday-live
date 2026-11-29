@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Dialogue } from "../components/Dialogue.js";
 import { PixelIcon } from "../components/PixelIcon.js";
 import { Button, EvidenceBox, ItemSlot, Panel, Pill, PixelSpinner, type PillTone } from "../components/ui.js";
-import { act2Attack, act2Latest, ApiError, pingHealth, type Act2Run } from "../lib/api.js";
+import { act2Attack, act2Latest, ApiError, pingHealth, type Act2Attempt, type Act2Run } from "../lib/api.js";
 import { useFocusOnMount } from "../lib/focus.js";
 import { qorify } from "../lib/format.js";
 import { Term } from "../components/Term.js";
@@ -26,41 +26,44 @@ const EVIDENCE_URL = "https://github.com/JoshuaOkumah/qday-live/blob/main/docs/o
 const CONTROL_EVIDENCE_URL = "https://github.com/JoshuaOkumah/qday-live/blob/main/docs/evidence/act2-control-run.json";
 
 export const ACT2_CAPTION =
-  "Real network: QoreChain's Diana testnet. The attacker really holds both classic keys. Left: one recorded run. Right: live. Only the chain decides.";
+  "Real network: QoreChain's Diana testnet. The thief really holds both classic keys. Left: one recorded run. Right: live. Only the chain decides.";
 
 const STORY: Record<Stage | Outcome, string[]> = {
   idle: [
-    "Same attack, real network: QoreChain's Diana testnet. Two accounts, and the attacker has the classic key to both.",
-    "Lock 1 is a classic key, like the one you just watched break. Lock 2 is a post-quantum key (ML-DSA-87). Shor's algorithm doesn't break it.",
-    "The right account registered its lock 2 on the chain. The left one never did.",
-    "The attacker tries to move 0.000001 QOR (the smallest unit) with lock 1 only. Diana decides, not us.",
+    "Same thief, real network: QoreChain's Diana testnet. The thief has the classic key (lock 1) to two accounts.",
+    "On QoreChain, transfers also need lock 2, a post-quantum key (ML-DSA-87). So the thief's move is to put their own key in lock 2 and take the account.",
+    "The left account never registered a lock 2. The right one did.",
+    "Without a second lock, the thief adds theirs. With one, they can't. Diana decides, not us.",
   ],
-  sending: ["Signed with the classic key only, and sent to Diana. Waiting for the network's answer."],
+  sending: ["The thief signs a key swap with the classic key only and sends it to Diana. Waiting for the network's answer."],
   result: [],
   error: [],
   held: [
-    "Right: Diana refused it. The classic signature was valid, but the chain wanted the second, post-quantum one.",
-    "Left: Diana refused that transfer too. But then the attacker registered their own post-quantum key on it, signed with just the classic key, and the chain accepted it. Now the real owner is locked out.",
-    "So lock 2 protects you once it's registered, and whoever registers it first owns it. Next: register yours.",
+    "Right: Diana refused the swap. The classic signature was valid, but changing a registered post-quantum key needs that key's own signature.",
+    "Left, in the recorded run: with no lock 2 registered, the same swap went through. The thief added their own lock and the owner is locked out.",
+    "Without a second lock, the thief adds theirs. With one, they can't. Next: register yours.",
   ],
   "refused-other": [
     "Diana refused it, but its reply doesn't mention the post-quantum check, so this run doesn't prove the second lock.",
     "The exact reply is in the evidence box. Try again in a minute.",
   ],
   accepted: [
-    "Diana accepted the classic-only transfer. That isn't what we expected, and we won't pretend otherwise.",
+    "Diana accepted the thief's key swap. That isn't what we expected, and we won't pretend otherwise.",
     "The exact reply and the chain record are in the evidence box.",
   ],
   pending: [
-    "Diana took the transfer for processing, but it isn't in a block yet. We won't guess the outcome; the hash is below.",
+    "Diana took the key swap for processing, but it isn't in a block yet. We won't guess the outcome; the hash is below.",
   ],
 };
 
 /** Payoff first: the result line that leads the screen, set only by Diana's real answer. */
 const PAYOFF: Record<Outcome, [string, string]> = {
-  held: ["qorechain refused it.", "Here's exactly what the network said."],
-  "refused-other": ["qorechain refused it, but not for the post-quantum reason.", "Here's exactly what the network said."],
-  accepted: ["qorechain accepted it.", "We didn't expect that. Here's exactly what the network said."],
+  held: [
+    "with a second lock, the thief can't add theirs.",
+    "Diana refused to swap in the thief's key without the post-quantum signature. Here's exactly what the network said.",
+  ],
+  "refused-other": ["diana refused it, but not for the post-quantum reason.", "Here's exactly what the network said."],
+  accepted: ["diana accepted the thief's key swap.", "We didn't expect that. Here's exactly what the network said."],
   pending: ["sent. not in a block yet.", "Here's exactly what the network said so far."],
 };
 
@@ -101,7 +104,7 @@ export function Act2({ onNext, onDone }: { onNext: () => void; onDone?: () => vo
   async function attack() {
     setStage("sending");
     setError(null);
-    setAnnouncement("Sending the classic-only transfer to Diana. Asking the network.");
+    setAnnouncement("Sending the thief's classic-only key swap to Diana. Asking the network.");
     setSlow(false);
     const slowTimer = setTimeout(() => {
       setSlow(true);
@@ -124,10 +127,10 @@ export function Act2({ onNext, onDone }: { onNext: () => void; onDone?: () => vo
       }
       setAnnouncement(
         {
-          held: "Diana refused the transfer. Lock 2 held.",
-          "refused-other": "Diana refused the transfer, for a reason not related to the post-quantum check.",
-          accepted: "Diana accepted the classic-only transfer.",
-          pending: "Diana accepted the transfer for processing. It is not in a block yet.",
+          held: "Diana refused the key swap. Lock 2 held.",
+          "refused-other": "Diana refused the key swap, for a reason not related to the post-quantum check.",
+          accepted: "Diana accepted the thief's classic-only key swap.",
+          pending: "Diana accepted the key swap for processing. It is not in a block yet.",
         }[o],
       );
     } catch (e) {
@@ -157,7 +160,7 @@ export function Act2({ onNext, onDone }: { onNext: () => void; onDone?: () => vo
     outcome === "held"
       ? { icon: "lock-closed", tone: "lime", pill: "lock 2 · held", pillTone: "lime" }
       : outcome === "accepted"
-        ? { icon: "lock-open", tone: "orange", pill: "lock 2 · bypassed", pillTone: "orange" }
+        ? { icon: "lock-open", tone: "orange", pill: "lock 2 · swapped", pillTone: "orange" }
         : { icon: "lock-closed", tone: unavailable ? "muted" : "neutral", pill: unavailable ? "network unavailable" : "lock 2 · untested", pillTone: "muted" };
 
   return (
@@ -217,8 +220,8 @@ export function Act2({ onNext, onDone }: { onNext: () => void; onDone?: () => vo
           <p className="payoff__sub">{PAYOFF[outcome][1]}</p>
           <ChainEvidence run={run} live />
           <p className="payoff__sub payoff__control">
-            Left, recorded on {CONTROL_RECORDED_ON}: no second lock registered, so the thief registered their own and the
-            owner is locked out. Its replies are below.
+            Left, recorded on {CONTROL_RECORDED_ON}: without a second lock, the same swap went through. The thief added
+            their own lock and the owner is locked out. Its replies are below.
           </p>
         </section>
       )}
@@ -230,7 +233,7 @@ export function Act2({ onNext, onDone }: { onNext: () => void; onDone?: () => vo
           <div className="actions">
             {stage === "idle" && (
               <Button variant="attack" arrow onClick={attack}>
-                attack: send with lock 1 only
+                attack: swap lock 2 using lock 1 only
               </Button>
             )}
             {stage === "sending" && <PixelSpinner label={slow ? "waking our server… up to a minute" : "asking the network…"} />}
@@ -280,6 +283,7 @@ export function Act2({ onNext, onDone }: { onNext: () => void; onDone?: () => vo
             <>
               {!(outcome && shown === run) && <ChainEvidence run={shown} live={run !== null && shown === run} />}
               <SentPanel run={shown} />
+              {shown.result.transfer && <TransferPanel attempt={shown.result.transfer} network={shown.result.network} />}
               <DemoAccountPanel run={shown} />
             </>
           ) : (
@@ -296,21 +300,22 @@ export function Act2({ onNext, onDone }: { onNext: () => void; onDone?: () => vo
       <details className="tech">
         <summary>how this test works</summary>
         <p>
-          Our server holds the demo account&rsquo;s classic secp256k1 key and plays the attacker. It builds a normal{" "}
-          <code>MsgSend</code> of 0.000001 QOR (1 uqor, the smallest unit), signs it the way QoreChain&rsquo;s own SDK does (eth_secp256k1, SIGN_MODE_DIRECT),
-          but leaves out the <code>PQCHybridSignature</code> extension that carries the ML-DSA-87 signature. Then it
-          broadcasts the bytes to Diana and shows you the reply unchanged.
+          Our server holds both accounts&rsquo; classic secp256k1 keys and plays the thief. On QoreChain a transfer needs a
+          post-quantum signature too, so stealing funds with the classic key alone doesn&rsquo;t work (Diana refuses it, as the
+          transfer panel shows). The thief&rsquo;s real move is to register their <em>own</em> ML-DSA-87 key on the account, signed
+          with the classic key: <code>MsgRegisterPQCKeyV2</code>, built with QoreChain&rsquo;s own SDK. Then it broadcasts
+          the bytes to Diana and shows you the reply unchanged.
         </p>
         <p>
-          The demo account has an ML-DSA-87 key registered on chain (linked on the right), so the only thing missing is
-          the post-quantum signature. If Diana accepted the transfer, this screen would say so.
+          The right account already has an ML-DSA-87 key registered (linked on the right), so swapping it needs that
+          key&rsquo;s signature, which the thief doesn&rsquo;t have. If Diana accepted the swap, this screen would say so.
         </p>
         <p>
           The left account is a control group: a fresh throwaway account that never registered a post-quantum key. In one
-          recorded run our server, holding only its classic key, sent the same transfer (refused: classical fallback is
-          disabled), then registered its own ML-DSA-87 key on it (accepted, because registration is the one message the
-          chain takes with the classic key alone). After that the owner&rsquo;s transfer and their own registration were
-          refused. That run burned the account, so it isn&rsquo;t repeated for each visitor.
+          recorded run our server, holding only its classic key, tried the same transfer (refused: classical fallback is
+          disabled), then registered its own ML-DSA-87 key on it (accepted: registration is the one message the chain takes
+          with the classic key alone when no key is registered yet). After that the owner&rsquo;s transfer and their own
+          registration were refused. That run burned the account, so it isn&rsquo;t repeated for each visitor.
         </p>
         <p className="honest-note">
           One honest limit: QoreChain&rsquo;s EVM side still accepts the classic key while an <Term name="EVM window" /> is
@@ -378,16 +383,30 @@ function ChainEvidence({ run, live }: { run: Act2Run; live: boolean }) {
 function SentPanel({ run }: { run: Act2Run }) {
   const s = run.result.sent;
   return (
-    <Panel title="what the attacker sent">
+    <Panel title="what the thief sent">
       <dl className="kv">
         <dt>message</dt>
-        <dd className="mono">{s.message}</dd>
-        <dt>from</dt>
+        <dd className="mono break-all">{s.message}</dd>
+        <dt>account</dt>
         <dd className="mono break-all">{s.from}</dd>
-        <dt>to</dt>
-        <dd className="mono break-all">{s.to} <span className="muted">(attacker)</span></dd>
-        <dt>amount</dt>
-        <dd className="mono">{qorify(s.amount)}</dd>
+        {s.newKey && (
+          <>
+            <dt>new lock 2</dt>
+            <dd className="mono break-all orange">{s.newKey}</dd>
+          </>
+        )}
+        {s.to && (
+          <>
+            <dt>to</dt>
+            <dd className="mono break-all">{s.to} <span className="muted">(thief)</span></dd>
+          </>
+        )}
+        {s.amount && (
+          <>
+            <dt>amount</dt>
+            <dd className="mono">{qorify(s.amount)}</dd>
+          </>
+        )}
         <dt>signatures</dt>
         <dd className="mono">{s.signatures}</dd>
         <dt>pq signature</dt>
@@ -395,6 +414,38 @@ function SentPanel({ run }: { run: Act2Run }) {
         <dt>memo</dt>
         <dd className="mono break-all">{s.memo}</dd>
       </dl>
+    </Panel>
+  );
+}
+
+/** The transfer tried right after the key swap: in the details, Diana's reply verbatim. */
+function TransferPanel({ attempt, network }: { attempt: Act2Attempt; network: Act2Run["result"]["network"] }) {
+  const r = attempt.response;
+  const refused = attempt.verdict === "refused";
+  return (
+    <Panel title="also tried: a transfer">
+      <p className="evidence-meta">
+        <Pill tone={attempt.verdict === "accepted" ? "orange" : "muted"}>
+          {refused ? `refused by diana · code ${r.code}` : attempt.verdict === "accepted" ? "accepted by diana" : "sent · not in a block yet"}
+        </Pill>
+      </p>
+      <details className="transfer-details">
+        <summary>
+          0.000001 QOR to the thief, classic signature only{refused && attempt.pqRelated ? ": refused, post-quantum signature required" : ""}
+        </summary>
+        <EvidenceBox
+          network={`${network.name} · ${network.chainId}`}
+          response={attempt.included ? { broadcast: r, block: attempt.included } : r}
+          txHash={attempt.included?.txhash ?? (r.txhash || undefined)}
+          txUrl={attempt.txUrl ?? undefined}
+        />
+        <dl className="kv">
+          <dt>to</dt>
+          <dd className="mono break-all">{attempt.sent.to}</dd>
+          <dt>memo</dt>
+          <dd className="mono break-all">{attempt.sent.memo}</dd>
+        </dl>
+      </details>
     </Panel>
   );
 }

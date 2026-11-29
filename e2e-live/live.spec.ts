@@ -23,16 +23,16 @@ test("landing loads: headline, start, proof link", async ({ page }) => {
   await expect(page.getByRole("link", { name: /F699BE1BF3/ })).toHaveAttribute("href", /cosmos\/tx\/v1beta1\/txs\/F699BE1B/);
 });
 
-test("act 2 on Diana: the classic-only transfer is refused for the post-quantum reason", async ({ page }, info) => {
+test("act 2 on Diana: the thief's classic-only key swap is refused for the post-quantum reason", async ({ page }, info) => {
   test.skip(info.project.name !== "laptop", "one live attack per run is enough");
   await page.goto("/");
   await page.getByRole("button", { name: "start" }).first().click();
   await page.getByRole("button", { name: "2 · try" }).click();
-  await page.getByRole("button", { name: "attack: send with lock 1 only" }).click();
+  await page.getByRole("button", { name: "attack: swap lock 2 using lock 1 only" }).click();
   // The live result (or a fresh reuse of one), never the bundled recorded run.
   await expect(page.getByText("refused by diana · post-quantum check").first()).toBeVisible({ timeout: 150_000 });
   await expect(page.getByRole("img", { name: "held", exact: true })).toBeVisible();
-  await expect(page.getByRole("region", { name: "diana's answer" }).locator(".evidence__response").first()).toContainText("hybrid PQC signature required");
+  await expect(page.getByRole("region", { name: "diana's answer" }).locator(".evidence__response").first()).toContainText("needs the hybrid signature");
 });
 
 test("wallet check answers from Diana for the demo account", async ({ request }, info) => {
