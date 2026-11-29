@@ -4,6 +4,7 @@ import { rateLimit } from "express-rate-limit";
 import { Act2Error, type Act2Service } from "./act2/service.js";
 import { Act3Error, type Act3Service } from "./act3/service.js";
 import type { SurvivorStatsSource } from "./act3/stats.js";
+import { WalletCheckError, type WalletChecker } from "./wallet/check.js";
 
 export interface AppDeps {
   corsOrigins?: string[];
@@ -13,6 +14,9 @@ export interface AppDeps {
   act3?: Act3Service;
   stats?: SurvivorStatsSource;
   act3PerMinute?: number;
+  wallet?: WalletChecker;
+  /** Max wallet checks per visitor per minute. */
+  walletPerMinute?: number;
 }
 
 const ACT3_STATUS: Record<Act3Error["code"], number> = {
@@ -106,6 +110,26 @@ export function createApp(deps: AppDeps = {}): Express {
       res.json(await deps.stats.get());
     } catch (e) {
       res.status(502).json({ error: "network-unavailable", message: `could not read the registry: ${(e as Error).message.slice(0, 200)}` });
+    }
+  });
+
+  /* ---------- "Is my wallet protected?" (read-only Diana REST proxy) ---------- */
+
+  const walletLimit = rateLimit({
+    windowMs: 60_000,
+    limit: deps.walletPerMinute ?? 20,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    handler: (_req, res) => res.status(429).json({ error: "rate-limited", message: "too many checks — wait a minute" }),
+  });
+
+  app.get("/api/wallet/:address", walletLimit, async (req, res, next) => {
+    if (!deps.wallet) return res.status(503).json({ error: "not-configured", message: "wallet check is not set up on this server" });
+    try {
+      res.json(await deps.wallet.check(String(req.params.address).trim()));
+    } catch (e) {
+      if (e instanceof WalletCheckError) return res.status(e.code === "bad-address" ? 400 : 502).json({ error: e.code, message: e.message });
+      next(e);
     }
   });
 

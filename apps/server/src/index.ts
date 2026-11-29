@@ -1,5 +1,6 @@
 import { inspectTransaction } from "@qorechain/qoresign/network";
 import { createApp } from "./app.js";
+import { createWalletChecker } from "./wallet/check.js";
 import { createAct2Service } from "./act2/service.js";
 import { notConfiguredRecorder, qoreChainRecorder } from "./act3/recorder.js";
 import { createAct3Service } from "./act3/service.js";
@@ -45,7 +46,7 @@ const stats = registry
   ? survivorStats({ evmRpc: config.evmRpc, evmChainId: config.evmChainId, registry, fromBlock: config.act3.registryFromBlock, exclude: ownTestAccounts })
   : undefined;
 
-createApp({ corsOrigins: config.corsOrigins, act2, act3, stats }).listen(config.port, () => {
+createApp({ corsOrigins: config.corsOrigins, act2, act3, stats, wallet: createWalletChecker({ rest: config.rest, chainId: config.chainId }) }).listen(config.port, () => {
   console.log(`qday-live server listening on http://localhost:${config.port}`);
   console.log(`act 2: ${config.act2.demoPrivateKey && config.act2.attackerAddress ? "configured" : "NOT configured (set ACT2_* in .env)"}`);
   console.log(`act 3 recording: ${recorder.configured ? `on (registry ${registry})` : "off (set VERIFIER_* and SURVIVOR_REGISTRY_ADDRESS)"}`);
