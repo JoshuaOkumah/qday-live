@@ -1,3 +1,4 @@
+import { isValidRecoveryCode } from "@qorechain/sdk";
 /** Server configuration, read once from the environment. Secrets never leave this object. */
 export interface Config {
   port: number;
@@ -37,6 +38,15 @@ export interface Act2Config {
   reuseMs: number;
   /** Optional JSON file to keep the latest real result across restarts. */
   cacheFile?: string;
+  /**
+   * QRC1 recovery code for the THIEF's own ML-DSA-87 key, used in the takeover
+   * attempt (register/replace the demo account's key with the classic key only).
+   * Kept so the account stays recoverable if Diana ever accepted it.
+   */
+  thiefRecoveryCode?: string;
+  /** Fee and gas for the takeover attempt (it carries a 2.6 KB key and a proof of possession). */
+  takeoverFeeUqor: string;
+  takeoverGasLimit: number;
 }
 
 const PRIVATE_KEY_RE = /^0x[0-9a-fA-F]{64}$/;
@@ -53,6 +63,8 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     throw new Error("ACT2_DEMO_PRIVATE_KEY must be 0x followed by 64 hex characters");
   }
   const gasLimit = Number(env("ACT2_GAS_LIMIT", source) ?? 200_000);
+  const thiefCode = env("ACT2_THIEF_RECOVERY_CODE", source);
+  if (thiefCode && !isValidRecoveryCode(thiefCode)) throw new Error("ACT2_THIEF_RECOVERY_CODE is not a valid QRC1 recovery code");
   const verifierPrivateKey = env("VERIFIER_PRIVATE_KEY", source);
   if (verifierPrivateKey && !PRIVATE_KEY_RE.test(verifierPrivateKey)) {
     throw new Error("VERIFIER_PRIVATE_KEY must be 0x followed by 64 hex characters");
@@ -87,6 +99,9 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
       feeUqor: env("ACT2_FEE_UQOR", source) ?? String(Math.ceil(gasLimit * 0.1)),
       reuseMs: Number(env("ACT2_REUSE_MS", source) ?? 60_000),
       cacheFile: env("ACT2_CACHE_FILE", source),
+      thiefRecoveryCode: env("ACT2_THIEF_RECOVERY_CODE", source),
+      takeoverGasLimit: Number(env("ACT2_TAKEOVER_GAS_LIMIT", source) ?? 800_000),
+      takeoverFeeUqor: env("ACT2_TAKEOVER_FEE_UQOR", source) ?? "100000",
     },
   };
 }

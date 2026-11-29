@@ -1,6 +1,10 @@
 /**
- * Act 2: broadcast a classic-only MsgSend from the demo account (which has a
- * registered ML-DSA-87 key) and report Diana's real answer.
+ * Act 2: the thief holds the demo account's classic key. Against the demo account
+ * (which has a registered ML-DSA-87 key) it tries, with the classic signature only:
+ *   1. the takeover: register / replace the account's ML-DSA-87 key with its own
+ *      (the headline result, same move that captures an account with no key), then
+ *   2. a transfer: MsgSend 1 uqor to the attacker (kept in the details).
+ * Diana's real answers are reported.
  *
  * Honesty rules enforced here:
  * - the verdict comes only from the chain's `code` (CheckTx, then the block result);
@@ -12,11 +16,30 @@ import { readFile, writeFile } from "node:fs/promises";
 import { randomBytes } from "node:crypto";
 import type { Act2Config } from "../config.js";
 import { NetworkError, type DianaClient, type TxResponse } from "../diana.js";
-import { classicKeyFromPrivate, forgeClassicOnlySend, type ClassicKey, type ForgedSend } from "./attacker.js";
+import {
+  classicKeyFromPrivate,
+  forgeClassicOnlyKeyRegistration,
+  forgeClassicOnlySend,
+  type ClassicKey,
+  type ForgedRegistration,
+  type ForgedSend,
+} from "./attacker.js";
 
 export type Verdict = "refused" | "accepted" | "pending";
 
+/** One classic-only attempt and Diana's answer. */
+export interface Act2Attempt {
+  sent: ForgedSend["summary"] | ForgedRegistration["summary"];
+  response: TxResponse;
+  included: TxResponse | null;
+  verdict: Verdict;
+  pqRelated: boolean;
+  txUrl: string | null;
+}
+
 export interface Act2Result {
+  /** "takeover": the top-level fields are the key-swap attempt; `transfer` holds the MsgSend attempt. */
+  kind: "takeover";
   id: string;
   ranAt: string;
   network: { name: "diana testnet"; chainId: string; rest: string };
@@ -25,7 +48,7 @@ export interface Act2Result {
     pqcKey: { registered: boolean; algorithm?: string; keyType?: string; sinceHeight?: string };
   };
   attacker: { address: string };
-  sent: ForgedSend["summary"];
+  sent: ForgedRegistration["summary"];
   /** Diana's answer to the broadcast (CheckTx), verbatim. */
   response: TxResponse;
   /** If CheckTx passed: the block result read back, or null if not found in time. */
@@ -35,6 +58,8 @@ export interface Act2Result {
   pqRelated: boolean;
   /** REST link to the chain's record; only when the tx is actually in a block. */
   txUrl: string | null;
+  /** The classic-only transfer tried right after (null if it couldn't be sent). */
+  transfer: Act2Attempt | null;
 }
 
 export class Act2Error extends Error {
@@ -96,7 +121,9 @@ export function createAct2Service(deps: Act2Deps): Act2Service {
     loaded = true;
     if (!config.cacheFile) return;
     try {
-      latest = JSON.parse(await readFile(config.cacheFile, "utf8")) as Act2Result;
+      const cached = JSON.parse(await readFile(config.cacheFile, "utf8")) as Act2Result;
+      // Results from before the takeover attempt have another shape: never show them as one.
+      if (cached?.kind === "takeover") latest = cached;
     } catch {
       /* no cache yet */
     }
@@ -123,52 +150,90 @@ export function createAct2Service(deps: Act2Deps): Act2Service {
     return null;
   }
 
+  /** Broadcast; retry once only for a stale nonce (any other answer is final); read back if CheckTx passed. */
+  async function attempt<F extends { txBytes: Uint8Array; summary: Act2Attempt["sent"] }>(
+    k: ClassicKey,
+    build: (accountNumber: bigint, sequence: bigint) => F,
+  ): Promise<Act2Attempt & { sent: F["summary"] }> {
+    let response: TxResponse | undefined;
+    let forged: F | undefined;
+    for (let i = 0; i < 2; i++) {
+      const account = await diana.getAccount(k.address);
+      if (!account) throw new Act2Error("demo-account-missing", "the demo account does not exist on Diana yet");
+      forged = build(account.accountNumber, account.sequence);
+      response = await diana.broadcastSync(forged.txBytes);
+      if (!(response.codespace === "sdk" && response.code === SEQUENCE_MISMATCH)) break;
+    }
+    let included: TxResponse | null = null;
+    let verdict: Verdict = "refused";
+    if (response!.code === 0) {
+      included = await readBack(response!.txhash);
+      verdict = included === null ? "pending" : included.code === 0 ? "accepted" : "refused";
+    }
+    const finalLog = included?.raw_log ?? response!.raw_log;
+    return {
+      sent: forged!.summary,
+      response: response!,
+      included,
+      verdict,
+      pqRelated: verdict === "refused" && PQ_WORDS.test(finalLog),
+      txUrl: included ? `${deps.rest}/cosmos/tx/v1beta1/txs/${included.txhash}` : null,
+    };
+  }
+
   async function execute(): Promise<Act2Run> {
-    if (!key || !config.attackerAddress) {
+    if (!key || !config.attackerAddress || !config.thiefRecoveryCode) {
       throw new Act2Error("not-configured", "Act 2 demo account is not configured on this server");
     }
     const k = key;
+    const thiefRecoveryCode = config.thiefRecoveryCode;
     try {
       const pqc = await diana.getPqcAccount(k.address);
       if (!pqc.found) {
         throw new Act2Error("pqc-key-missing", "the demo account has no registered ML-DSA-87 key, so the test would prove nothing");
       }
-      const fee = BigInt(config.feeUqor);
       const balance = await diana.getBalanceUqor(k.address);
-      if (balance < fee + 1n) {
+      if (balance < BigInt(config.takeoverFeeUqor) + BigInt(config.feeUqor) + 1n) {
         throw new Act2Error("demo-account-unfunded", "the demo account needs test QOR from the faucet");
       }
+      const tag = randomBytes(4).toString("hex");
 
-      let response: TxResponse | undefined;
-      let forged: ForgedSend | undefined;
-      for (let attempt = 0; attempt < 2; attempt++) {
-        const account = await diana.getAccount(k.address);
-        if (!account) throw new Act2Error("demo-account-missing", "the demo account does not exist on Diana yet");
-        forged = forgeClassicOnlySend({
+      // 1. The takeover: swap in the thief's own ML-DSA-87 key, classic signature only.
+      const takeover = await attempt(k, (accountNumber, sequence) =>
+        forgeClassicOnlyKeyRegistration({
           key: k,
+          thiefRecoveryCode,
           chainId: deps.chainId,
-          accountNumber: account.accountNumber,
-          sequence: account.sequence,
-          toAddress: config.attackerAddress!,
-          amountUqor: "1",
-          feeUqor: config.feeUqor,
-          gasLimit: config.gasLimit,
-          memo: `QDAYLIVE v1 act2 classic-only ${randomBytes(4).toString("hex")}`,
-        });
-        response = await diana.broadcastSync(forged.txBytes);
-        // Retry once only for a stale nonce; any other answer is final.
-        if (!(response.codespace === "sdk" && response.code === SEQUENCE_MISMATCH)) break;
-      }
+          accountNumber,
+          sequence,
+          feeUqor: config.takeoverFeeUqor,
+          gasLimit: config.takeoverGasLimit,
+          memo: `QDAYLIVE v1 act2 takeover ${tag}`,
+        }),
+      );
 
-      let included: TxResponse | null = null;
-      let verdict: Verdict = "refused";
-      if (response!.code === 0) {
-        included = await readBack(response!.txhash);
-        verdict = included === null ? "pending" : included.code === 0 ? "accepted" : "refused";
+      // 2. The transfer, classic signature only (shown in the details).
+      let transfer: Act2Attempt | null = null;
+      try {
+        transfer = await attempt(k, (accountNumber, sequence) =>
+          forgeClassicOnlySend({
+            key: k,
+            chainId: deps.chainId,
+            accountNumber,
+            sequence,
+            toAddress: config.attackerAddress!,
+            amountUqor: "1",
+            feeUqor: config.feeUqor,
+            gasLimit: config.gasLimit,
+            memo: `QDAYLIVE v1 act2 classic-only ${tag}`,
+          }),
+        );
+      } catch (e) {
+        if (!(e instanceof NetworkError)) throw e; // a network blip on the second attempt keeps the first result
       }
-      const finalLog = included?.raw_log ?? response!.raw_log;
 
       const result: Act2Result = {
+        kind: "takeover",
         id: randomBytes(8).toString("hex"),
         ranAt: new Date(now()).toISOString(),
         network: { name: "diana testnet", chainId: deps.chainId, rest: deps.rest },
@@ -177,12 +242,9 @@ export function createAct2Service(deps: Act2Deps): Act2Service {
           pqcKey: { registered: true, algorithm: pqc.algorithmName, keyType: pqc.keyType, sinceHeight: pqc.createdAtHeight },
         },
         attacker: { address: config.attackerAddress },
-        sent: forged!.summary,
-        response: response!,
-        included,
-        verdict,
-        pqRelated: verdict === "refused" && PQ_WORDS.test(finalLog),
-        txUrl: included ? `${deps.rest}/cosmos/tx/v1beta1/txs/${included.txhash}` : null,
+        ...takeover,
+        sent: takeover.sent as ForgedRegistration["summary"],
+        transfer,
       };
       await saveCache(result);
       return run(result);

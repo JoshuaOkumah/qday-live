@@ -7,7 +7,14 @@
  * `/qorechain.pqc.v1.PQCHybridSignature` extension. Whether Diana accepts that
  * is the chain's decision; this file never decides.
  */
-import { addressesFrom20, signClassicalEth } from "@qorechain/sdk";
+import {
+  EthNativeSigner,
+  addressesFrom20,
+  buildRegisterPqcKeyMsg,
+  signClassicalEth,
+  signProofOfPossession,
+  unifiedAccountFromSeed,
+} from "@qorechain/sdk";
 import { secp256k1 } from "@noble/curves/secp256k1";
 import { keccak_256 } from "@noble/hashes/sha3";
 import { bytesToHex, hexToBytes } from "@noble/hashes/utils";
@@ -95,6 +102,71 @@ export function forgeClassicOnlySend(p: ForgedSendParams): ForgedSend {
       memo: p.memo,
       signatures: "classic secp256k1 only",
       pqSignatureAttached: false,
+      bytes: txRawBytes.length,
+    },
+  };
+}
+
+export const REGISTER_PQC_KEY_TYPE_URL = "/qorechain.pqc.v1.MsgRegisterPQCKeyV2";
+
+export interface ForgedRegistrationParams {
+  /** The account's classic key (the only thing the thief has). */
+  key: ClassicKey;
+  /**
+   * The thief's OWN ML-DSA-87 key comes from this recovery code. It is kept in the
+   * server's env (not thrown away) so that if Diana ever accepted the swap, the
+   * account would still be recoverable; Diana is expected to refuse it.
+   */
+  thiefRecoveryCode: string;
+  chainId: string;
+  accountNumber: bigint;
+  sequence: bigint;
+  feeUqor: string;
+  gasLimit: number;
+  memo: string;
+}
+
+export interface ForgedRegistration {
+  txBytes: Uint8Array;
+  summary: {
+    message: string;
+    from: string;
+    newKey: string;
+    signatures: "classic secp256k1 only";
+    pqSignatureAttached: false;
+    memo: string;
+    bytes: number;
+  };
+}
+
+/**
+ * The takeover attempt: register (replace) the account's ML-DSA-87 key with the
+ * thief's own, signed with the classic key only. Built with the official SDK
+ * exactly as contracts/scripts/window.ts registers a key; whether Diana accepts
+ * it is the chain's decision.
+ */
+export function forgeClassicOnlyKeyRegistration(p: ForgedRegistrationParams): ForgedRegistration {
+  const thief = unifiedAccountFromSeed(hexToBytes(p.key.privateKeyHex.replace(/^0x/, "")), { recoveryCode: p.thiefRecoveryCode });
+  if (thief.cosmos !== p.key.address) throw new Error("thief account does not match the demo account");
+  const proofOfPossession = signProofOfPossession({ chainId: p.chainId, account: thief.cosmos, keypair: thief.pqc });
+  const msg = buildRegisterPqcKeyMsg(thief.cosmos, { pqcKeypair: thief.pqc, proofOfPossession });
+  const { txRawBytes } = new EthNativeSigner(thief, { signMode: "classical" }).sign({
+    chainId: p.chainId,
+    accountNumber: p.accountNumber,
+    sequence: p.sequence,
+    fee: { amount: [{ denom: "uqor", amount: p.feeUqor }], gas: String(p.gasLimit) },
+    memo: p.memo,
+    messages: [msg],
+  });
+  return {
+    txBytes: txRawBytes,
+    summary: {
+      message: msg.typeUrl,
+      from: p.key.address,
+      newKey: `the thief's own ML-DSA-87 key (${bytesToHex(thief.pqc.publicKey).slice(0, 16)}…)`,
+      signatures: "classic secp256k1 only",
+      pqSignatureAttached: false,
+      memo: p.memo,
       bytes: txRawBytes.length,
     },
   };

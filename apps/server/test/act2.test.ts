@@ -5,6 +5,10 @@ import { createAct2Service, Act2Error, type Act2Deps } from "../src/act2/service
 import { NetworkError, type DianaClient, type TxResponse } from "../src/diana.js";
 import type { Act2Config } from "../src/config.js";
 import { createApp } from "../src/app.js";
+import { generatePqcRecoveryCode } from "@qorechain/sdk";
+import { mkdtemp, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 const ATTACKER = "qor1akrult2udv80u6qmtr6wr5e0w74nchl6qh5q4h";
 
@@ -14,6 +18,9 @@ const baseConfig: Act2Config = {
   gasLimit: 200_000,
   feeUqor: "20000",
   reuseMs: 60_000,
+  thiefRecoveryCode: generatePqcRecoveryCode(),
+  takeoverFeeUqor: "100000",
+  takeoverGasLimit: 800_000,
 };
 
 const tx = (over: Partial<TxResponse> = {}): TxResponse => ({
@@ -73,6 +80,47 @@ test("a chain refusal is reported verbatim, flagged as PQ-related, and not polle
   assert.equal(calls.getTx, 0);
 });
 
+test("the headline is the takeover attempt; the classic-only transfer follows, each with Diana's own answer", async () => {
+  const seen: number[] = [];
+  const { diana, calls } = fakeDiana({
+    broadcastSync: async (b) => {
+      seen.push(b.length);
+      return seen.length === 1
+        ? tx({ code: 234, codespace: "pqc", raw_log: "PQC key maintenance from a keyed account needs the hybrid signature" })
+        : tx({ code: 20, codespace: "pqc", raw_log: "hybrid PQC signature required" });
+    },
+  });
+  const { result } = await service(diana).svc.attack();
+  assert.equal(result.kind, "takeover");
+  assert.equal(calls.broadcast, 2);
+  // 1. takeover: a key registration (carries a 2.6 KB ML-DSA-87 key), classic signature only
+  assert.equal(result.sent.message, "/qorechain.pqc.v1.MsgRegisterPQCKeyV2");
+  assert.equal(result.sent.signatures, "classic secp256k1 only");
+  assert.match(result.sent.newKey, /thief's own ML-DSA-87 key/);
+  assert.ok(seen[0]! > 2000, "registration tx carries the new public key");
+  assert.equal(result.response.code, 234);
+  assert.equal(result.verdict, "refused");
+  assert.equal(result.pqRelated, true);
+  // 2. transfer, in the details
+  assert.equal(result.transfer?.sent.message, "/cosmos.bank.v1beta1.MsgSend");
+  assert.equal(result.transfer?.response.code, 20);
+  assert.equal(result.transfer?.pqRelated, true);
+});
+
+test("without the thief's recovery code Act 2 is not configured, and nothing is broadcast", async () => {
+  const { diana, calls } = fakeDiana();
+  await assert.rejects(service(diana, { thiefRecoveryCode: undefined }).svc.attack(), (e) => e instanceof Act2Error && e.code === "not-configured");
+  assert.equal(calls.broadcast, 0);
+});
+
+test("a cached result from before the takeover attempt is never shown as one", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "act2-"));
+  const file = join(dir, "latest.json");
+  await writeFile(file, JSON.stringify({ id: "old", ranAt: "2026-11-28T09:59:00Z", response: { code: 20 } }));
+  const { diana } = fakeDiana();
+  assert.equal(await service(diana, { cacheFile: file }).svc.latest(), undefined);
+});
+
 test("a refusal for an unrelated reason is NOT flagged as a post-quantum refusal", async () => {
   const { diana } = fakeDiana({
     broadcastSync: async () => tx({ code: 13, codespace: "sdk", raw_log: "insufficient fee" }),
@@ -109,7 +157,7 @@ test("CheckTx pass but not found in time is 'pending', never a guess", async () 
   const { result } = await service(diana).svc.attack();
   assert.equal(result.verdict, "pending");
   assert.equal(result.included, null);
-  assert.equal(calls.getTx, 3);
+  assert.equal(calls.getTx, 6); // 3 polls for each attempt
 });
 
 test("preconditions fail before anything is broadcast", async (t) => {
@@ -136,7 +184,7 @@ test("a stale nonce is retried once, other answers are final", async () => {
       ++n === 1 ? tx({ code: 32, codespace: "sdk", raw_log: "account sequence mismatch" }) : tx({ code: 4, raw_log: "pqc required" }),
   });
   const { result } = await service(diana).svc.attack();
-  assert.equal(calls.broadcast, 2);
+  assert.equal(calls.broadcast, 3); // takeover twice (stale nonce, then final), transfer once
   assert.equal(result.response.raw_log, "pqc required");
 });
 
@@ -144,7 +192,7 @@ test("a recent real result is reused with its age; concurrent visitors share one
   const { diana, calls } = fakeDiana();
   const { svc, clock } = service(diana);
   const [a, b] = await Promise.all([svc.attack(), svc.attack()]);
-  assert.equal(calls.broadcast, 1);
+  assert.equal(calls.broadcast, 2); // one run = takeover + transfer
   assert.equal(a.result.id, b.result.id);
 
   clock.advance(30_000);
@@ -152,12 +200,12 @@ test("a recent real result is reused with its age; concurrent visitors share one
   assert.equal(reused.cached, true);
   assert.equal(reused.ageMs, 30_000);
   assert.equal(reused.result.id, a.result.id);
-  assert.equal(calls.broadcast, 1);
+  assert.equal(calls.broadcast, 2);
 
   clock.advance(31_000);
   const fresh = await svc.attack();
   assert.equal(fresh.cached, false);
-  assert.equal(calls.broadcast, 2);
+  assert.equal(calls.broadcast, 4);
 });
 
 test("HTTP: attack returns the result, errors carry the last real result, and visitors are rate limited", async () => {
