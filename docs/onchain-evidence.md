@@ -51,6 +51,24 @@ code 8 · codespace pqc · "account has no PQC key and classical fallback is dis
 ```
 txhash `3976969E6110005E3ED73C9F6D257A806C17BEFFD57ADC85990168AE24DD00AF`. So the chain decodes our tx format, and its PQC check is what stops it.
 
+## Control group with takeover (29 Nov 2026, 03:36 UTC) — Act 2 left vault
+
+Made with [`apps/server/scripts/act2-control.ts`](../apps/server/scripts/act2-control.ts) (`keygen` → `fund` → `run`); the full machine record, every reply verbatim, is [`docs/evidence/act2-control-run.json`](evidence/act2-control-run.json). A **fresh throwaway account with no PQC key**; our server holds only its classic key, exactly like the Act 2 attacker. Keys stayed in git-ignored files; the attacker's and owner's ML-DSA-87 keys were generated in memory and discarded.
+
+| | |
+|---|---|
+| control account | `qor1atnfqsjwtdyegjqe4dnuu3k39qdrztmr2lurjt` (account number 20758) |
+| funded from the Act 2 demo account (hybrid) | [`1262F2CDFC06F4C127CC2EA8184FA06A88EED7FC9283A126E54FCA7EEDD37DFD`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/1262F2CDFC06F4C127CC2EA8184FA06A88EED7FC9283A126E54FCA7EEDD37DFD), 500,000 uqor, block 10947269 |
+
+| step | what was sent (classic secp256k1 signature only) | Diana's reply |
+|---|---|---|
+| 1 · attack | `MsgSend` 1 uqor to the attacker `qor1h6u2…ksv` | **refused at CheckTx**: `code 8 · pqc · "account has no PQC key and classical fallback is disabled: classical fallback not allowed"` · txhash `D445579DBFC6B300E796C8717A93599B9508F39FCF8B47FB599CCFD00DCAE1F2` (no block) |
+| 2 · takeover | `MsgRegisterPQCKeyV2` with the **attacker's own** new ML-DSA-87 key (+ proof of possession) | **accepted**: code 0, block 10947277 · [`A2E3C34E6B7EC30641985ACE2C629A156019323245E9EB7396B77FF1B2D81E07`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/A2E3C34E6B7EC30641985ACE2C629A156019323245E9EB7396B77FF1B2D81E07). The account's PQC key is now the attacker's: [`found: true`, `dilithium5`, since block 10947277](https://api-testnet.qore.host/qorechain/pqc/v1/account/qor1atnfqsjwtdyegjqe4dnuu3k39qdrztmr2lurjt) |
+| 3 · owner sends | `MsgSend` 1 uqor to self | **refused at CheckTx**: `code 20 · pqc · "account qor1atnf…urjt has a registered PQC key and must include the hybrid signature extension (hybrid mode: required): hybrid PQC signature required"` · `01DBD35D13F686AA593182EBA4B3E97E839EC58E19B39939063BD8C012133F12` |
+| 4 · owner re-registers | `MsgRegisterPQCKeyV2` with the owner's own new key | **refused at CheckTx**: `code 234 · pqc · "account qor1atnf…urjt has a registered PQC key; register and migrate need its hybrid signature: PQC key maintenance from a keyed account needs the hybrid signature"` · `E27B02BBBD84332E3C45E8F4555EC4C8D3F074EB733FE2A6E5FF2FEA327C3232` |
+
+What it shows: Diana refuses classic-only transfers even from accounts without a PQC key, but **registration is the one message it accepts with the classic key alone**. So whoever holds the classic key and registers first owns the second lock; afterwards the owner can neither move funds nor register their own key (rotation and migration need the registered key's signature). Cost: 0.1 QOR funding fee + 0.1 QOR registration fee; refusals at CheckTx charged nothing. The remaining 0.4 test QOR is locked in the burned account. Act 2 shows this run as a labelled recorded run (one run, not repeated per visitor).
+
 ## SurvivorRegistry (Act 3)
 
 | | |
