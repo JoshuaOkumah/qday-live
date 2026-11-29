@@ -59,7 +59,7 @@ const REPLAY_STORY = [
 const PROTECTED_STORY = [
   "Protected. Diana accepted your transaction with both signatures, and the post-quantum one checks out against your registered key.",
   "Every check on the right comes from the chain, not from us. Click the hash to see Diana's own record.",
-  "Even someone who broke your classic key, as in Act 1, couldn't move your coins without the second one.",
+  "Even someone who broke your classic key, as in Act 1, couldn't swap in their own second lock or send anything without yours.",
 ];
 const UNPROTECTED_STORY = [
   "Diana has your transaction, but not every check passed, so we won't call it protected. The failing check is marked on the right.",

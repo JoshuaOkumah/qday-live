@@ -34,15 +34,15 @@ Timings follow CLAUDE.md §12: 0:00 problem · 0:20 Act 1 · 1:00 Act 2 with a r
 
 ## 1:00–1:50 · Act 2 · try it on QoreChain (real hash)
 
-**Screen:** Act 2, the two-lock wallet.
+**Screen:** Act 2, two vaults.
 
-> Act 2 is the same attack on QoreChain's real Diana testnet. This account has two locks: the classic key, and a post-quantum ML-DSA-87 key registered on chain. Our server plays an attacker who has already broken the classic key. It sends one transfer, signed with that key only.
+> Act 2 takes the thief to QoreChain's real Diana testnet. Here a transfer needs a second, post-quantum signature, so the classic key alone can't move money. The thief's real move is to put their own post-quantum key in lock 2 and take the account. Our server plays a thief who already has the classic key to two accounts: the right one registered its ML-DSA-87 key, the left one never did.
 
-**Click:** attack: send with lock 1 only. Wait for the reply (a few seconds).
+**Click:** attack: swap lock 2 using lock 1 only. Wait for the reply (a few seconds).
 
-> And here is Diana's answer, word for word: code 20, "hybrid PQC signature required". The classic signature was valid, and it wasn't enough. That refusal comes from the chain, not from my code. Here's the transaction hash, and the attacker got nothing.
+> Right: Diana's answer, word for word: code 234, "PQC key maintenance from a keyed account needs the hybrid signature". The classic signature was valid, and it wasn't enough. That refusal comes from the chain, not from my code. Left, a recorded run on an account with no second lock: the same move went through, code 0, and the real owner is locked out. Without a second lock, the thief adds theirs. With one, they can't.
 
-**Point at:** the raw_log line and the tx hash, then the lime "lock 2 · held" pill. **Click:** next: protect yourself.
+**Point at:** the right raw_log line and the lime "lock 2 · held" pill, then the left vault's orange "thief's key" lock and its tx hash. **Click:** next: protect yourself.
 
 ## 1:50–2:40 · Act 3 · protect yourself (QoreX)
 

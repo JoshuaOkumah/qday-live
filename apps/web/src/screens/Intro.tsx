@@ -16,7 +16,8 @@ const PROOF = {
   hybridTx: "F699BE1BF3104956D8F2792A82EAD4E9F4E9F97AC7B7FD5DAEEC760C5B660EDD",
   windowTx: "A560A3A82A9549250E7E86D4D14848AD36B5684E303E7CD20E11D0BD02071DF3",
   demo: "qor1zd093y0y6lglcv05pvrfxcvjp7zc58xzl9yf0s",
-  refusedTx: "E5B544E4A1200D966DBC25B40DC40416BFD7617FFA159495618B125988431A22",
+  swapRefusedTx: "C7B6539C4FDDF71C35F1D853402F8C94AB66F2F7689D041EC11AD4A044E9F861",
+  takeoverTx: "A2E3C34E6B7EC30641985ACE2C629A156019323245E9EB7396B77FF1B2D81E07",
 };
 
 const short = (h: string) => `${h.slice(0, 10)}…${h.slice(-6)}`;
@@ -69,7 +70,10 @@ export function Intro({ onStart, onProtect }: { onStart: () => void; onProtect?:
             <ItemSlot title="2 · try" variant="safe" status={<Pill tone="teal">live · diana testnet</Pill>}>
               <PixelIcon name="lock-closed" tone="lime" size={64} label="lock holds" />
             </ItemSlot>
-            <p>The same attack on QoreChain&rsquo;s real testnet. The chain refuses it without the post-quantum signature.</p>
+            <p>
+              The thief takes the classic key to QoreChain&rsquo;s real testnet. Without a second lock, they add their own; with
+              one, the chain refuses.
+            </p>
           </li>
           <li>
             <ItemSlot title="3 · protect" variant="safe" status={<Pill tone="teal">live · diana testnet</Pill>}>
@@ -143,11 +147,22 @@ export function Intro({ onStart, onProtect }: { onStart: () => void; onProtect?:
                 ML-DSA-87 key.
               </span>
             </dd>
-            <dt>act 2 refusal</dt>
+            <dt>act 2 · key swap refused</dt>
             <dd className="mono break-all">
-              code 20 · pqc · {short(PROOF.refusedTx)}
+              code 234 · pqc · {short(PROOF.swapRefusedTx)}
               <span className="proof-hint">
-                Refused before any block, so there is no chain page for it; Diana&rsquo;s exact reply is in the evidence doc.
+                The thief&rsquo;s classic-signed key swap on the protected account. Refused before any block, so there is no
+                chain page for it; Diana&rsquo;s exact reply is in the evidence doc.
+              </span>
+            </dd>
+            <dt>act 2 · unprotected account taken</dt>
+            <dd className="mono break-all">
+              <a href={`${REST}/cosmos/tx/v1beta1/txs/${PROOF.takeoverTx}`} target="_blank" rel="noreferrer">
+                {short(PROOF.takeoverTx)}
+              </a>
+              <span className="proof-hint">
+                Look for MsgRegisterPQCKeyV2 with &ldquo;code&rdquo;: 0 and no PQCHybridSignature: the thief&rsquo;s key, registered
+                with the classic signature alone on an account that had no second lock.
               </span>
             </dd>
           </dl>

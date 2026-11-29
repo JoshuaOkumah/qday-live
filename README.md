@@ -4,7 +4,7 @@
 
 ![Q-Day Live: a classic wallet with its one lock broken, next to a QoreChain wallet whose second, post-quantum lock holds](docs/cover.png)
 
-**Watch a crypto wallet get broken. Then watch QoreChain stop the same attack. Then protect your own wallet in one click.**
+**Watch a crypto wallet get broken. Then watch QoreChain stop the thief. Then protect your own wallet in one click.**
 
 **Live: https://qday-live.vercel.app** · about 2 minutes · Acts 1 and 2 need no wallet
 
@@ -16,20 +16,20 @@ QoreChain "Build Before Q-Day" hackathon · **Quantum Pass** track · built by J
 
 Most crypto wallets are protected by one lock: an elliptic-curve signature. A large quantum computer running Shor's algorithm could recover a private key from its public key, and public keys are already visible on-chain. QoreChain adds a second lock (an ML-DSA-87 post-quantum signature), but nobody can *see* a second lock, so "quantum-safe" sounds like a slogan. Q-Day Live makes both the threat and the protection visible, on real infrastructure.
 
-![Act 2 on the live site: Diana refuses a transfer signed with the classic key only](docs/screenshot-act2.png)
+![Act 2 on the live site: without a second lock the thief adds theirs; with one, Diana refuses the classic-signed key swap](docs/screenshot-act2.png)
 
 ## How it works: three acts
 
 ```mermaid
 flowchart LR
-  A["<b>1 · break</b><br/>in your browser<br/>tiny curve, real ECDSA<br/>key recovered, wallet drained"] --> B["<b>2 · try</b><br/>Diana testnet<br/>attacker has the classic key<br/>key registered: refused<br/>no key: thief registers theirs"]
+  A["<b>1 · break</b><br/>in your browser<br/>tiny curve, real ECDSA<br/>key recovered, toy wallet drained"] --> B["<b>2 · try</b><br/>Diana testnet<br/>thief has the classic key<br/>no second lock: thief adds theirs<br/>second lock: swap refused"]
   B --> C["<b>3 · protect</b><br/>your QoreX wallet<br/>hybrid-signed 1 uqor to yourself<br/>6 checks on chain, then recorded"]
 ```
 
 | Act | What happens | What is real |
 |---|---|---|
 | **1 · break** | A wallet is created on a deliberately tiny textbook curve (32-bit prime order). The attacker recovers the private key from the public address with baby-step giant-step, then signs forged transfers; the simulated ledger verifies each ECDSA signature, accepts them, and the balance drains to 0 (a tampered signature is refused as a control). | Real ECDSA maths and a real key-recovery search, all local. The ledger is a labelled simulation. The screen always says: *a laptop can only do this because the key is tiny; at real size it needs Shor's algorithm.* |
-| **2 · try** | Two vaults. Right: a Diana account with a registered ML-DSA-87 key. Our server plays an attacker who already broke its classic key: it builds a `MsgSend` signed with the classic key only (no post-quantum signature) and broadcasts it. Left (control group): an account that never registered a key. The same transfer is refused, but the attacker then registers **their own** ML-DSA-87 key on it with just the classic key, and the owner is locked out. | Right, live: Diana's reply verbatim, `code 20 · pqc · "…has a registered PQC key and must include the hybrid signature extension (hybrid mode: required)"`. Left: one real recorded run (29 Nov), every reply verbatim: transfer refused (code 8), takeover accepted (code 0), owner's send and re-registration refused (codes 20 and 234). The run burns the account, so it isn't repeated per visitor. |
+| **2 · try** | On QoreChain a transfer needs a post-quantum signature too, so the classic key alone can't move funds (Diana refuses it). The real threat is a **takeover**: whoever holds the classic key registers their own ML-DSA-87 key first. Two vaults, same thief (our server, holding both classic keys). Right: an account with a registered ML-DSA-87 key; the thief tries to swap in their own key with the classic signature only, then tries a transfer. Left (control group): an account that never registered a key. | Right, live: Diana's reply verbatim, `code 234 · pqc · "…register and migrate need its hybrid signature"` for the key swap, and `code 20 · pqc · "hybrid PQC signature required"` for the transfer (in the details). Left: one real recorded run (29 Nov), every reply verbatim: transfer refused (code 8), the thief's key registration accepted (code 0), the owner's send and re-registration refused (codes 20 and 234). Without a second lock, the thief adds theirs; with one, they can't. |
 | **3 · protect** | You connect QoreX and approve one `MsgSend` of 1 uqor to yourself. QoreX adds the ML-DSA-87 signature. Our server reads the tx back with QoreSign's `inspectTransaction` and shows "protected" only if all six checks pass, then records you in `SurvivorRegistry` on Diana's EVM. | Your real hybrid transaction and a real contract record. "Recorded" appears only after the EVM receipt. |
 
 The six Act 3 checks: in a block with code 0 · ML-DSA-87 layer present · verified against your registered key · security tier `pqc` · memo carries this visit's nonce · exactly 1 uqor from you to you.
@@ -47,7 +47,8 @@ The six Act 3 checks: in a block with code 0 · ML-DSA-87 layer present · verif
 | Its survivor record (EVM) | `0x5e305a5fcbf6a65785db2a01f89b0f035a22d908304b0836000444a2129af8b5` |
 | EVM window the server opened just before recording (hybrid) | [`A560A3A82A9549250E7E86D4D14848AD36B5684E303E7CD20E11D0BD02071DF3`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/A560A3A82A9549250E7E86D4D14848AD36B5684E303E7CD20E11D0BD02071DF3) |
 | Act 2 demo account (ML-DSA-87 registered) | `qor1zd093y0y6lglcv05pvrfxcvjp7zc58xzl9yf0s` ([PQC key](https://api-testnet.qore.host/qorechain/pqc/v1/account/qor1zd093y0y6lglcv05pvrfxcvjp7zc58xzl9yf0s)) |
-| Act 2 classic-only attack, Diana's answer | `code 20 · codespace pqc · hybrid PQC signature required` · txhash `E5B544E4A1200D966DBC25B40DC40416BFD7617FFA159495618B125988431A22` (refused before any block) |
+| Act 2 takeover attempt on the protected account (classic-signed key swap) | `code 234 · codespace pqc · PQC key maintenance from a keyed account needs the hybrid signature` · txhash `C7B6539C4FDDF71C35F1D853402F8C94AB66F2F7689D041EC11AD4A044E9F861` (refused before any block; [run](docs/evidence/act2-takeover-refused-run.json)) |
+| Act 2 classic-only transfer, Diana's answer | `code 20 · codespace pqc · hybrid PQC signature required` · txhash `E5B544E4A1200D966DBC25B40DC40416BFD7617FFA159495618B125988431A22` (refused before any block) |
 | Act 2 control group: thief registers their own key with the classic key only | [`A2E3C34E6B7EC30641985ACE2C629A156019323245E9EB7396B77FF1B2D81E07`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/A2E3C34E6B7EC30641985ACE2C629A156019323245E9EB7396B77FF1B2D81E07) on `qor1atnfqsjwtdyegjqe4dnuu3k39qdrztmr2lurjt` (code 0); the owner is then refused (codes 20, 234). [Full run](docs/evidence/act2-control-run.json) |
 
 Every hash, address and verbatim response, with how each was produced: **[docs/onchain-evidence.md](docs/onchain-evidence.md)**.
@@ -91,7 +92,7 @@ Hosting: web on Vercel, API on Render's free plan (it sleeps when idle; the app 
 - **Act 1 is a local simulation on a toy curve.** It breaks a 32-bit key with a classical shortcut. We did not break a real key, and nobody can do that classically at real size.
 - **QoreChain is not "unbreakable".** It requires a NIST post-quantum signature (ML-DSA-87, FIPS 204) that Shor's algorithm does not break. ML-DSA is young: well studied, but with far less time in the field than elliptic curves.
 - **The EVM lane is classic-only.** QoreChain gates every EVM transaction behind a hybrid-signed authorisation window, but the EVM transaction itself carries a secp256k1 signature. The survivor record lives there, so it is a public pointer to your proof; the proof is your native hybrid transaction.
-- **Act 2's attacker is our server.** It holds the demo account's classic key to simulate "the classic key has been broken". The refusal is Diana's.
+- **Act 2's thief is our server.** It holds the demo account's classic key to simulate "the classic key has been broken". The refusals are Diana's. The thief's ML-DSA-87 key for the swap attempt comes from a recovery code kept in the server's env, so the demo account would stay recoverable if Diana ever accepted it.
 - **Act 2's left vault is one recorded run** (29 Nov 2026), not live: the takeover permanently burns the account it runs on. Every reply in it is Diana's, verbatim, and the takeover tx is on chain. The script that made it is in the repo.
 - **A registered key isn't proof it's yours.** The wallet check can tell that a post-quantum key is registered, not who registered it; Act 2's control group shows why that matters. Register yours (QoreX does it once) before anyone else can.
 - The survivors counter reads `SurvivorRegistry` events and leaves out our own test account; it counts wallets, not people.

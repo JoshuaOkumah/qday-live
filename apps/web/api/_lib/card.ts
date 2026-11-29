@@ -171,7 +171,7 @@ export function cardPage(v: Verdict, rawTx: string | null): string {
   const title = ok ? (v.run === "recorded" ? "Recorded run: a wallet survived Q-Day on QoreChain" : "I survived Q-Day on QoreChain") : "Q-Day Live";
   const desc = ok
     ? `Transaction ${shortHash(v.txHash)} on QoreChain's Diana testnet carries a verified ML-DSA-87 post-quantum signature. Watch a wallet get broken, then try it yourself.`
-    : "Watch a crypto wallet get broken. Then watch QoreChain stop the same attack.";
+    : "Watch a crypto wallet get broken. Then watch QoreChain stop the thief.";
   const img = ok ? `${SITE}${imagePath(v.txHash, v.run)}` : `${SITE}/og.png`;
   const url = ok ? `${SITE}${cardPath(v.txHash, v.run)}` : SITE;
   const alt = ok

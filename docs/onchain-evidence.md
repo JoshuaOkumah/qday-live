@@ -69,6 +69,17 @@ Made with [`apps/server/scripts/act2-control.ts`](../apps/server/scripts/act2-co
 
 What it shows: Diana refuses classic-only transfers even from accounts without a PQC key, but **registration is the one message it accepts with the classic key alone**. So whoever holds the classic key and registers first owns the second lock; afterwards the owner can neither move funds nor register their own key (rotation and migration need the registered key's signature). Cost: 0.1 QOR funding fee + 0.1 QOR registration fee; refusals at CheckTx charged nothing. The remaining 0.4 test QOR is locked in the burned account. Act 2 shows this run as a labelled recorded run (one run, not repeated per visitor).
 
+## Takeover attempt on the protected account (29 Nov 2026, 04:26 UTC) — Act 2 right vault, live
+
+Since 29 Nov, each live Act 2 run sends two classic-only transactions from the demo account (record: [`docs/evidence/act2-takeover-refused-run.json`](evidence/act2-takeover-refused-run.json)):
+
+| step | what was sent (classic secp256k1 signature only) | Diana's reply |
+|---|---|---|
+| 1 · key swap (headline) | `MsgRegisterPQCKeyV2` with the thief's own ML-DSA-87 key (+ proof of possession), 7,545 bytes | **refused at CheckTx**: `code 234 · pqc · "account qor1zd09…yf0s has a registered PQC key; register and migrate need its hybrid signature: PQC key maintenance from a keyed account needs the hybrid signature"` · txhash `C7B6539C4FDDF71C35F1D853402F8C94AB66F2F7689D041EC11AD4A044E9F861` |
+| 2 · transfer (details) | `MsgSend` 1 uqor to the attacker | **refused at CheckTx**: `code 20 · pqc · "…hybrid PQC signature required"` · txhash `311ECB9808B21247035431876BB8820ED2ABDBFD91DB56DDA1204CB37DE01703` |
+
+Demo balance 99,100,000 uqor before and after (refusals cost nothing); its ML-DSA-87 key unchanged (since block 10855188). Compare the control group above: the same key registration on an account with no key was accepted.
+
 ## SurvivorRegistry (Act 3)
 
 | | |
