@@ -1,4 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+
+// Real wallet-check replies from Diana (captured 29 Nov 2026 with apps/server/src/wallet/check.ts).
+const WALLET = JSON.parse(readFileSync("e2e/ui-shots/wallet-recorded.json", "utf8"));
 
 // /api answers below are REAL recorded results (docs/onchain-evidence.md), not invented ones.
 const PHASE = process.env.PHASE ?? "before";
@@ -42,6 +46,9 @@ async function stub(page: Page) {
   await page.route("**/api/act2/attack", (r) => r.fulfill({ json: ACT2 }));
   await page.route("**/api/sessions", (r) => r.fulfill({ json: { sessionId: "s", nonce: "9b1a5526410ee446", memo: "QDAYLIVE v1 9b1a5526410ee446", expiresAt: new Date(Date.now() + 1e6).toISOString() } }));
   await page.route("**/api/act3/verify", (r) => r.fulfill({ json: ACT3 }));
+  await page.route("**/api/wallet/**", (r) =>
+    r.fulfill({ json: r.request().url().includes("qor1kyak") ? WALLET.registered : WALLET.unregistered }),
+  );
   await page.route("**/api/survivors", (r) => r.fulfill({ json: { registry: ACT3.registry, records: 3, wallets: 1, excludedWallets: 1, scannedToBlock: "1", checkedAt: "x" } }));
   await page.addInitScript((me: string) => {
     (window as any).qorex = { native: { isQoreX: true, capabilities: ["signAndBroadcast"], enable: async () => null,
@@ -59,6 +66,20 @@ test("screens", async ({ page }, info) => {
   await page.goto("/");
   await page.waitForTimeout(400);
   await page.screenshot({ path: out("0-intro", d), fullPage: true });
+  if (PHASE.startsWith("extras")) {
+    const box = page.getByRole("textbox", { name: "qor1 address" }).first();
+    const section = page.locator(".walletcheck").first();
+    await box.fill("qor1kyak37z3h37cyykll34a28hnr59p0eqcjmpuj3");
+    await page.getByRole("button", { name: "check", exact: true }).first().click();
+    await expect(page.getByText("second lock registered.")).toBeVisible();
+    await section.screenshot({ path: out("0b-walletcheck-registered", d) });
+    await box.fill("qor1h6u2uq48rc0xk4tamxp89sk5u64vp0cg5hdksv");
+    await page.getByRole("button", { name: "check", exact: true }).first().click();
+    await expect(page.getByText("no second lock registered yet.")).toBeVisible();
+    await page.getByText("show raw responses").click();
+    await section.screenshot({ path: out("0c-walletcheck-unregistered-raw", d) });
+    await page.evaluate(() => window.scrollTo(0, 0));
+  }
   await page.getByRole("button", { name: "start" }).first().click();
 
   await page.getByRole("button", { name: "create wallet" }).click();
@@ -68,8 +89,9 @@ test("screens", async ({ page }, info) => {
   await page.screenshot({ path: out("1-act1-drained", d), fullPage: true });
 
   await nav(page, "2 · try");
+  if (PHASE.startsWith("extras")) await page.screenshot({ path: out("2a-act2-idle", d), fullPage: true });
   await page.getByRole("button", { name: "attack: send with lock 1 only" }).click();
-  await expect(page.getByText("refused by diana · post-quantum check")).toBeVisible();
+  await expect(page.getByText("refused by diana · post-quantum check").first()).toBeVisible();
   await page.screenshot({ path: out("2-act2-refused", d), fullPage: true });
 
   await nav(page, "3 · protect");

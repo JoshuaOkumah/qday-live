@@ -1,0 +1,159 @@
+{
+  "registered": {
+    "address": "qor1kyak37z3h37cyykll34a28hnr59p0eqcjmpuj3",
+    "network": {
+      "name": "diana testnet",
+      "chainId": "qorechain-diana",
+      "rest": "https://api-testnet.qore.host"
+    },
+    "checkedAt": "2026-11-29T03:55:10.802Z",
+    "publicKey": {
+      "accountOnChain": true,
+      "exposed": true,
+      "type": "/cosmos.crypto.secp256k1.PubKey"
+    },
+    "pqcKey": {
+      "registered": true,
+      "algorithm": "dilithium5",
+      "keyType": "hybrid",
+      "possessionProven": true,
+      "sinceHeight": "10842706"
+    },
+    "evmWindow": {
+      "open": false,
+      "expiryHeight": null,
+      "remainingBlocks": null,
+      "remainingTxs": null
+    },
+    "protected": true,
+    "raw": {
+      "account": {
+        "url": "https://api-testnet.qore.host/cosmos/auth/v1beta1/accounts/qor1kyak37z3h37cyykll34a28hnr59p0eqcjmpuj3",
+        "status": 200,
+        "body": {
+          "account": {
+            "@type": "/cosmos.auth.v1beta1.BaseAccount",
+            "address": "qor1kyak37z3h37cyykll34a28hnr59p0eqcjmpuj3",
+            "pub_key": {
+              "@type": "/cosmos.crypto.secp256k1.PubKey",
+              "key": "AgZ0xjDD12m07eKz87n3aUaERUkHFvqehJH3oBRpJE40"
+            },
+            "account_number": "20099",
+            "sequence": "6"
+          }
+        }
+      },
+      "pqcKey": {
+        "url": "https://api-testnet.qore.host/qorechain/pqc/v1/account/qor1kyak37z3h37cyykll34a28hnr59p0eqcjmpuj3",
+        "status": 200,
+        "body": {
+          "found": true,
+          "account": {
+            "address": "qor1kyak37z3h37cyykll34a28hnr59p0eqcjmpuj3",
+            "public_key": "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",
+            "algorithm_id": 1,
+            "algorithm_name": "dilithium5",
+            "ecdsa_pubkey": "AgZ0xjDD12m07eKz87n3aUaERUkHFvqehJH3oBRpJE40",
+            "key_type": "hybrid",
+            "created_at_height": "10842706",
+            "migration_public_key": null,
+            "migration_algorithm_id": 0,
+            "classical_key_source": "auth_account",
+            "possession_proven": true
+          }
+        }
+      },
+      "evmWindow": {
+        "url": "https://api-testnet.qore.host/qorechain/pqc/v1/evm_window/qor1kyak37z3h37cyykll34a28hnr59p0eqcjmpuj3",
+        "status": 200,
+        "body": {
+          "found": false,
+          "live": false,
+          "opened_height": "0",
+          "expiry_height": "0",
+          "max_txs": "0",
+          "used_txs": "0",
+          "max_value": "",
+          "used_value": "",
+          "remaining_blocks": "0",
+          "remaining_txs": "0",
+          "remaining_value": "",
+          "native_only": false,
+          "allowed_targets": [],
+          "validators": [],
+          "staking_validators": [],
+          "ibc_receivers": []
+        }
+      }
+    }
+  },
+  "unregistered": {
+    "address": "qor1h6u2uq48rc0xk4tamxp89sk5u64vp0cg5hdksv",
+    "network": {
+      "name": "diana testnet",
+      "chainId": "qorechain-diana",
+      "rest": "https://api-testnet.qore.host"
+    },
+    "checkedAt": "2026-11-29T03:55:11.020Z",
+    "publicKey": {
+      "accountOnChain": false,
+      "exposed": false,
+      "type": null
+    },
+    "pqcKey": {
+      "registered": false,
+      "algorithm": null,
+      "keyType": null,
+      "possessionProven": null,
+      "sinceHeight": null
+    },
+    "evmWindow": {
+      "open": false,
+      "expiryHeight": null,
+      "remainingBlocks": null,
+      "remainingTxs": null
+    },
+    "protected": false,
+    "raw": {
+      "account": {
+        "url": "https://api-testnet.qore.host/cosmos/auth/v1beta1/accounts/qor1h6u2uq48rc0xk4tamxp89sk5u64vp0cg5hdksv",
+        "status": 404,
+        "body": {
+          "code": 5,
+          "message": "account qor1h6u2uq48rc0xk4tamxp89sk5u64vp0cg5hdksv not found",
+          "details": []
+        }
+      },
+      "pqcKey": {
+        "url": "https://api-testnet.qore.host/qorechain/pqc/v1/account/qor1h6u2uq48rc0xk4tamxp89sk5u64vp0cg5hdksv",
+        "status": 200,
+        "body": {
+          "found": false,
+          "account": null
+        }
+      },
+      "evmWindow": {
+        "url": "https://api-testnet.qore.host/qorechain/pqc/v1/evm_window/qor1h6u2uq48rc0xk4tamxp89sk5u64vp0cg5hdksv",
+        "status": 200,
+        "body": {
+          "found": false,
+          "live": false,
+          "opened_height": "0",
+          "expiry_height": "0",
+          "max_txs": "0",
+          "used_txs": "0",
+          "max_value": "",
+          "used_value": "",
+          "remaining_blocks": "0",
+          "remaining_txs": "0",
+          "remaining_value": "",
+          "native_only": false,
+          "allowed_targets": [],
+          "validators": [],
+          "staking_validators": [],
+          "ibc_receivers": []
+        }
+      }
+    }
+  }
+}
