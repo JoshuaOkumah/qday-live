@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Dialogue } from "../components/Dialogue.js";
 import { PixelIcon } from "../components/PixelIcon.js";
-import { Button, EvidenceBox, ItemCell, ItemSlot, Panel, Pill, PixelSpinner, type PillTone } from "../components/ui.js";
+import { Button, EvidenceBox, ItemSlot, Panel, Pill, PixelSpinner, type PillTone } from "../components/ui.js";
 import { act2Attack, act2Latest, ApiError, pingHealth, type Act2Run } from "../lib/api.js";
 import { useFocusOnMount } from "../lib/focus.js";
 import { qorify } from "../lib/format.js";
 import { Term } from "../components/Term.js";
 import { recordedAct2Run } from "../data/act2-recorded.js";
+import { CONTROL_RECORDED_ON, CONTROL_RUN } from "../data/act2-control-recorded.js";
 import { useReducedMotion } from "../lib/motion.js";
 
 type Stage = "idle" | "sending" | "result" | "error";
@@ -22,24 +23,25 @@ function outcomeOf(run: Act2Run): Outcome {
 
 /** Permanent record of real Act 2 runs, for when the network or our server is down. */
 const EVIDENCE_URL = "https://github.com/JoshuaOkumah/qday-live/blob/main/docs/onchain-evidence.md";
+const CONTROL_EVIDENCE_URL = "https://github.com/JoshuaOkumah/qday-live/blob/main/docs/evidence/act2-control-run.json";
 
 export const ACT2_CAPTION =
-  "Real network: QoreChain's Diana testnet. The attacker really holds the classic key. Only the chain decides whether the second lock holds.";
+  "Real network: QoreChain's Diana testnet. The attacker really holds both classic keys. Left: one recorded run. Right: live. Only the chain decides.";
 
 const STORY: Record<Stage | Outcome, string[]> = {
   idle: [
-    "Same attack, real network. This wallet lives on QoreChain's Diana testnet, and it has two locks.",
-    "Lock 1 is a classic key, like the one you just watched break. We gave the attacker that key on purpose.",
-    "Lock 2 is a post-quantum key (ML-DSA-87) registered on the chain. Shor's algorithm doesn't break it.",
-    "The attacker will try to move 0.000001 QOR (the smallest unit) using lock 1 only. Diana decides, not us.",
+    "Same attack, real network: QoreChain's Diana testnet. Two accounts, and the attacker has the classic key to both.",
+    "Lock 1 is a classic key, like the one you just watched break. Lock 2 is a post-quantum key (ML-DSA-87). Shor's algorithm doesn't break it.",
+    "The right account registered its lock 2 on the chain. The left one never did.",
+    "The attacker tries to move 0.000001 QOR (the smallest unit) with lock 1 only. Diana decides, not us.",
   ],
   sending: ["Signed with the classic key only, and sent to Diana. Waiting for the network's answer."],
   result: [],
   error: [],
   held: [
-    "Diana refused it. The classic signature was valid, but the chain wanted the second, post-quantum one.",
-    "The evidence box shows Diana's own reply, word for word.",
-    "Next: give your own wallet the same second lock.",
+    "Right: Diana refused it. The classic signature was valid, but the chain wanted the second, post-quantum one.",
+    "Left: Diana refused that transfer too. But then the attacker registered their own post-quantum key on it, signed with just the classic key, and the chain accepted it. Now the real owner is locked out.",
+    "So lock 2 protects you once it's registered, and whoever registers it first owns it. Next: register yours.",
   ],
   "refused-other": [
     "Diana refused it, but its reply doesn't mention the post-quantum check, so this run doesn't prove the second lock.",
@@ -148,6 +150,9 @@ export function Act2({ onNext, onDone }: { onNext: () => void; onDone?: () => vo
   const storyKey = outcome ?? stage;
   const storyLines = stage === "error" ? [ERROR_COPY[error?.code ?? "internal"] ?? "Something went wrong."] : STORY[storyKey];
 
+  // The left vault shows one recorded run, revealed when the visitor starts the attack.
+  const controlShown = stage !== "idle";
+
   const lock2: { icon: "lock-closed" | "lock-open"; tone: "lime" | "orange" | "neutral" | "muted"; pill: string; pillTone: PillTone } =
     outcome === "held"
       ? { icon: "lock-closed", tone: "lime", pill: "lock 2 · held", pillTone: "lime" }
@@ -163,6 +168,24 @@ export function Act2({ onNext, onDone }: { onNext: () => void; onDone?: () => vo
 
       <div className="stage">
         <div className="vaults">
+          <ItemSlot
+            title="no second lock"
+            status={
+              <>
+                <Pill tone="orange">lock 1 · key stolen</Pill>
+                <Pill tone={controlShown ? "orange" : "muted"}>{controlShown ? "lock 2 · thief's key" : "lock 2 · none registered"}</Pill>
+              </>
+            }
+            items={controlShown ? <Pill tone="muted">recorded run · {CONTROL_RECORDED_ON.toLowerCase()}</Pill> : undefined}
+          >
+            <PixelIcon name="lock-open" tone="orange" size={72} label="lock 1: classic key, stolen" />
+            {controlShown ? (
+              <PixelIcon name="lock-closed" tone="orange" size={72} label="lock 2: the thief's own post-quantum key" />
+            ) : (
+              <PixelIcon name="lock-open" tone="muted" size={72} label="lock 2: none registered" />
+            )}
+          </ItemSlot>
+
           <ItemSlot
             title="qorechain wallet"
             variant="safe"
@@ -180,22 +203,6 @@ export function Act2({ onNext, onDone }: { onNext: () => void; onDone?: () => vo
               <PixelIcon name={lock2.icon} tone={lock2.tone} size={72} label={`lock 2: post-quantum key, ${lock2.pill.replace("lock 2 · ", "")}`} />
             </span>
           </ItemSlot>
-
-          <ItemSlot
-            title="attacker"
-            items={
-              <ItemCell
-                icon="coin"
-                tone={outcome === "accepted" ? "orange" : "muted"}
-                count={outcome === "accepted" ? 1 : 0}
-                label="transfers taken by attacker"
-                alert={outcome === "accepted"}
-              />
-            }
-            status={<Pill tone="orange">has the classic key</Pill>}
-          >
-            <PixelIcon name="key" tone="orange" size={96} label="stolen classic key" />
-          </ItemSlot>
         </div>
         <p className="caption" role="note">
           {ACT2_CAPTION}
@@ -209,6 +216,10 @@ export function Act2({ onNext, onDone }: { onNext: () => void; onDone?: () => vo
           </h2>
           <p className="payoff__sub">{PAYOFF[outcome][1]}</p>
           <ChainEvidence run={run} live />
+          <p className="payoff__sub payoff__control">
+            Left, recorded on {CONTROL_RECORDED_ON}: no second lock registered, so the thief registered their own and the
+            owner is locked out. Its replies are below.
+          </p>
         </section>
       )}
 
@@ -278,6 +289,7 @@ export function Act2({ onNext, onDone }: { onNext: () => void; onDone?: () => vo
               </p>
             </Panel>
           )}
+          {controlShown && <ControlPanel />}
         </div>
       </div>
 
@@ -292,6 +304,13 @@ export function Act2({ onNext, onDone }: { onNext: () => void; onDone?: () => vo
         <p>
           The demo account has an ML-DSA-87 key registered on chain (linked on the right), so the only thing missing is
           the post-quantum signature. If Diana accepted the transfer, this screen would say so.
+        </p>
+        <p>
+          The left account is a control group: a fresh throwaway account that never registered a post-quantum key. In one
+          recorded run our server, holding only its classic key, sent the same transfer (refused: classical fallback is
+          disabled), then registered its own ML-DSA-87 key on it (accepted, because registration is the one message the
+          chain takes with the classic key alone). After that the owner&rsquo;s transfer and their own registration were
+          refused. That run burned the account, so it isn&rsquo;t repeated for each visitor.
         </p>
         <p className="honest-note">
           One honest limit: QoreChain&rsquo;s EVM side still accepts the classic key while an <Term name="EVM window" /> is
@@ -413,6 +432,69 @@ function DemoAccountPanel({ run }: { run: Act2Run }) {
           </a>
         </dd>
       </dl>
+    </Panel>
+  );
+}
+
+function ControlPanel() {
+  const c = CONTROL_RUN;
+  const rest = c.network.rest.replace(/\/+$/, "");
+  const net = `${c.network.name} · ${c.network.chainId}`;
+  const takeoverHash = c.takeover.response.txhash;
+  return (
+    <Panel title="no second lock · recorded run">
+      <p className="evidence-meta">
+        <Pill tone="muted">recorded run · {utc(c.ranAt)}</Pill>
+      </p>
+      <p className="control-summary">Transfer refused, but the thief added their own lock, and the owner is locked out.</p>
+      <ol className="control-steps">
+        <li>
+          <p className="control-step__head">
+            <Pill tone="muted">1 · refused</Pill> the same classic-only transfer of 0.000001 QOR
+          </p>
+          <EvidenceBox network={net} response={c.attack.response} txHash={c.attack.response.txhash} />
+        </li>
+        <li>
+          <p className="control-step__head">
+            <Pill tone="orange">2 · accepted</Pill> the thief registers their own <Term name="ML-DSA-87" /> key, signed with
+            the classic key only
+          </p>
+          <EvidenceBox
+            network={net}
+            response={{ broadcast: c.takeover.response, block: c.takeover.included }}
+            txHash={takeoverHash}
+            txUrl={`${rest}/cosmos/tx/v1beta1/txs/${takeoverHash}`}
+          />
+        </li>
+        <li>
+          <p className="control-step__head">
+            <Pill tone="orange">3 · locked out</Pill> the owner tries to send with their classic key
+          </p>
+          <EvidenceBox network={net} response={c.ownerSend.response} txHash={c.ownerSend.response.txhash} />
+        </li>
+        <li>
+          <p className="control-step__head">
+            <Pill tone="orange">4 · locked out</Pill> the owner tries to register their own key
+          </p>
+          <EvidenceBox network={net} response={c.ownerRegister.response} txHash={c.ownerRegister.response.txhash} />
+        </li>
+      </ol>
+      <dl className="kv">
+        <dt>account</dt>
+        <dd className="mono break-all">{c.account}</dd>
+        <dt>its lock 2 now</dt>
+        <dd className="mono break-all">
+          <a href={`${rest}/qorechain/pqc/v1/account/${c.account}`} target="_blank" rel="noreferrer">
+            the thief&rsquo;s key, since block {c.keyAfter.createdAtHeight}
+          </a>
+        </dd>
+      </dl>
+      <p className="muted evidence-foot">
+        Steps 1, 3 and 4 were refused before any block, so only step 2 has a chain page. Full record:{" "}
+        <a className="mono break-all" href={CONTROL_EVIDENCE_URL} target="_blank" rel="noreferrer">
+          docs/evidence/act2-control-run.json
+        </a>
+      </p>
     </Panel>
   );
 }

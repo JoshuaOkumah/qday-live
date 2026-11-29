@@ -96,9 +96,31 @@ test("act 2: the badge appears only after Diana's refusal arrives", async ({ pag
   await expect(page.getByText("refused by diana · post-quantum check")).toBeVisible();
   await expect(page.getByRole("img", { name: "held", exact: true })).toBeVisible();
   await expect(page.getByText("TEST STUB: hybrid signature required")).toBeVisible();
-  await expect(page.locator(".evidence__tx")).toContainText(HASH);
+  await expect(page.getByRole("region", { name: "diana's answer" }).locator(".evidence__tx")).toContainText(HASH);
   await expect(page.getByText("not attached")).toBeVisible();
   await expectNoAxeViolations(page, "act 2 held");
+});
+
+test("act 2: the left vault shows the recorded takeover run, labelled, with Diana's replies", async ({ page }) => {
+  await openAct2(page, { status: 200, body: run() });
+  const left = page.getByRole("region", { name: "no second lock", exact: true });
+  await expect(left).toContainText("lock 2 · none registered");
+  await expect(page.getByText("lock 2 · thief's key")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "attack: send with lock 1 only" }).click();
+  await expect(left).toContainText("lock 2 · thief's key");
+  await expect(left).toContainText("recorded run · 29 nov 2026");
+  // Diana's verbatim replies from the recorded run (docs/evidence/act2-control-run.json).
+  await expect(page.getByText(/classical fallback is disabled: classical fallback not allowed/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "A2E3C34E6B7EC30641985ACE2C629A156019323245E9EB7396B77FF1B2D81E07" })).toHaveAttribute(
+    "href",
+    /cosmos\/tx\/v1beta1\/txs\/A2E3C34E/,
+  );
+  await expect(page.getByText(/PQC key maintenance from a keyed account needs the hybrid signature/)).toBeVisible();
+  await expect(page.getByText(/qor1atnfqsjwtdyegjqe4dnuu3k39qdrztmr2lurjt has a registered PQC key and must include/)).toBeVisible();
+  // The live (right) result is still the only thing that sets the badge.
+  await expect(page.getByRole("img", { name: "held", exact: true })).toBeVisible();
+  await expectNoAxeViolations(page, "act 2 with control group");
 });
 
 test("act 2: a refusal for another reason does not claim the second lock held", async ({ page }) => {
@@ -186,7 +208,7 @@ test("act 2: a waking server shows a notice and a labelled past run, never a fak
 
   await expect(page.getByText("waking our server… up to a minute")).toBeVisible({ timeout: 8000 });
   await expect(page.getByText(/last recorded run · \d+ (h|days) ago/)).toBeVisible();
-  await expect(page.locator(".evidence__response")).toContainText("hybrid PQC signature required");
+  await expect(page.getByRole("region", { name: "diana's answer" }).locator(".evidence__response")).toContainText("hybrid PQC signature required");
   await expect(page.getByRole("img", { name: "held", exact: true })).toHaveCount(0);
   await expectNoAxeViolations(page, "act 2 waking");
 
