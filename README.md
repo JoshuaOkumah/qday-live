@@ -6,9 +6,24 @@
 
 **Watch a crypto wallet get broken. Then watch QoreChain stop the thief. Then protect your own wallet in one click.**
 
-**Live: https://qday-live.vercel.app** · about 2 minutes · Acts 1 and 2 need no wallet
+**Live: [https://qday-live.vercel.app](https://qday-live.vercel.app)** · about 2 minutes · Acts 1 and 2 need no wallet
 
 QoreChain "Build Before Q-Day" hackathon · **Quantum Pass** track · built by Joshua Okumah, a student at **FUTO** (Federal University of Technology, Owerri)
+
+## On-chain evidence at a glance
+
+Diana testnet (`qorechain-diana`, EVM chain id 9800). Native transactions link to Diana's public REST API. Diana has no EVM explorer we could verify, so EVM hashes link to the deployment record or the evidence doc; check them with `eth_getTransactionReceipt` on `https://evm-testnet.qore.host`.
+
+| What | Full hash / address |
+|---|---|
+| **Act 3 · hybrid-signed self-transfer** (ML-DSA-87 + classic, signed in QoreX), block 10858954 | [`F699BE1BF3104956D8F2792A82EAD4E9F4E9F97AC7B7FD5DAEEC760C5B660EDD`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/F699BE1BF3104956D8F2792A82EAD4E9F4E9F97AC7B7FD5DAEEC760C5B660EDD) |
+| **SurvivorRegistry** on Diana EVM (chain id 9800) | [`0x5052F70e70b69B88906A9C3870c0b5B06E87f29a`](contracts/ignition/deployments/chain-9800/deployed_addresses.json) |
+| SurvivorRegistry deploy tx (EVM, block 10857956) | [`0x8c9865dfed401fafab6abb7b3562060dac7f949bcb10fd33da48b3d65d990fc5`](contracts/ignition/deployments/chain-9800/journal.jsonl) |
+| Survivor record for the Act 3 tx (EVM, block 10858961) | [`0x5e305a5fcbf6a65785db2a01f89b0f035a22d908304b0836000444a2129af8b5`](docs/onchain-evidence.md#first-real-qorex-run-27-nov-2026-live-site) |
+| **Act 2 · takeover accepted** on an account with no PQC key (recorded control run, code 0), block 10947277 | [`A2E3C34E6B7EC30641985ACE2C629A156019323245E9EB7396B77FF1B2D81E07`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/A2E3C34E6B7EC30641985ACE2C629A156019323245E9EB7396B77FF1B2D81E07) |
+| **Act 2 · key swap refused** on a keyed account (code 234, codespace `pqc`; refused before any block, so there is no chain page) | [`AE88CD062CD174B635DFB42C1EAEE5D916763CF3368E749A4465C090A7A179EE`](docs/onchain-evidence.md#readme-screenshot-run-29-nov-2026-151153-utc) |
+
+Every live Act 2 run sends a new transaction, so every refusal has its own hash. The proof table below and the app's recorded fallback use an earlier run, [`C7B6539C4FDDF71C35F1D853402F8C94AB66F2F7689D041EC11AD4A044E9F861`](docs/evidence/act2-takeover-refused-run.json) (29 Nov, 04:26 UTC); the screenshot is a later live run, `AE88CD06…` (29 Nov, 15:11 UTC). Both are real, with the same code 234 refusal, and both are in [docs/onchain-evidence.md](docs/onchain-evidence.md).
 
 ---
 
@@ -68,7 +83,7 @@ Needs Node 20.11+.
 
 ```sh
 npm install
-npm test                 # ecc-lab (25) + server (43) + survivor-card (14) unit tests
+npm test                 # ecc-lab (25) + server (46) + survivor-card (14) unit tests
 npm run test:contracts   # SurvivorRegistry (Hardhat, simulated network)
 npm run test:e2e         # Playwright + axe on laptop and phone sizes (50)
 npm run test:live        # short check of the live site, API and Diana (also runs daily in GitHub Actions)
@@ -100,8 +115,8 @@ Hosting: web on Vercel, API on Render's free plan (it sleeps when idle; the app 
 
 ## Credits
 
-- QoreChain: Diana testnet, `create-qorechain-dapp`, `@qorechain/sdk`, `@qorechain/qorex-types`, `@qorechain/qoresign`, QoreX.
+- QoreChain: Diana testnet, `create-qorechain-dapp`, `@qorechain/sdk`, `@qorechain/evm`, `@qorechain/qorex-types`, `@qorechain/qoresign`, QoreX.
 - Fonts: Pixelify Sans and IBM Plex Mono (via Fontsource). Pixel art drawn for this project.
-- Built with help from **Claude (Anthropic)** as a coding assistant: it wrote much of the code and tests with me, under my direction and review. Every chain result shown in the app and in this README comes from the real network.
+- Built with help from **Claude (Anthropic)** as a coding assistant: it wrote much of the code and tests with me, under my direction and review. Every chain result shown in the app and in this README comes from the real network. What the AI did, what I did, and how the claims were checked: **[AI_USAGE.md](AI_USAGE.md)**.
 
 MIT licensed. See [LICENSE](LICENSE).
