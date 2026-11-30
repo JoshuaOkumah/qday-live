@@ -148,6 +148,8 @@ Hosting: web on Vercel, API on Render's free plan (it sleeps when idle; the app 
 - The survivors counter reads `SurvivorRegistry` events and leaves out my own test account; it counts wallets, not people.
 - Testnet only (Diana). Test QOR has no value.
 
+Who could attack what, what Q-Day Live shows and doesn't, and where it asks you to trust my server: **[docs/THREAT_MODEL.md](docs/THREAT_MODEL.md)**.
+
 ## Credits
 
 - QoreChain: Diana testnet, `create-qorechain-dapp`, `@qorechain/sdk`, `@qorechain/evm`, `@qorechain/qorex-types`, `@qorechain/qoresign`, QoreX.
