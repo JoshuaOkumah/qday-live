@@ -101,7 +101,7 @@ export function Intro({ onStart, onProtect }: { onStart: () => void; onProtect?:
       </section>
 
       <div className="landing">
-        <WalletCheck onProtect={onProtect} />
+        <WalletCheck onProtect={onProtect} readUrl />
       </div>
 
       <section className="landing" aria-labelledby="proof-title">

@@ -16,6 +16,64 @@ const ERROR_COPY: Record<string, string> = {
 };
 
 const short = (a: string) => `${a.slice(0, 10)}…${a.slice(-4)}`;
+
+/** The query parameter that makes a check shareable: ?a=qor1… */
+export const ADDRESS_PARAM = "a";
+
+export type Verdict = "protected" | "at-risk" | "not-signed" | "unknown";
+
+/** One plain verdict, worded only from what Diana returned. */
+export function verdictOf(r: Pick<Result, "pqcKey" | "publicKey">): Verdict {
+  if (r.pqcKey.registered) return "protected";
+  if (r.publicKey.exposed) return "at-risk";
+  return r.publicKey.accountOnChain ? "not-signed" : "unknown";
+}
+
+const VERDICT: Record<Verdict, { word: string; text: string; tone: string }> = {
+  protected: { word: "protected:", text: "this account has its own second lock (ML-DSA-87).", tone: "lime" },
+  "at-risk": {
+    word: "at risk:",
+    text: "anyone holding this account’s classic key could register their own second lock and take it over.",
+    tone: "orange",
+  },
+  "not-signed": {
+    word: "not signed yet:",
+    text: "this account exists on Diana but has never signed a transaction, so its public key isn’t on chain and no second lock is registered.",
+    tone: "muted",
+  },
+  unknown: { word: "unknown:", text: "Diana has no record of this address, so there’s nothing to judge yet.", tone: "muted" },
+};
+
+/** Keep hyphenated terms like ML-DSA-87 on one line. */
+function noBreakTerms(text: string) {
+  return text.split(/(ML-DSA-87)/).map((part, i) =>
+    part === "ML-DSA-87" ? (
+      <span key={i} className="nowrap">
+        {part}
+      </span>
+    ) : (
+      part
+    ),
+  );
+}
+
+/** Read ?a= from the page URL. */
+function addressFromUrl(): string | null {
+  try {
+    return new URL(window.location.href).searchParams.get(ADDRESS_PARAM)?.trim() || null;
+  } catch {
+    return null;
+  }
+}
+
+/** The shareable link for a checked address. */
+export function shareLink(address: string, href = window.location.href): string {
+  const u = new URL(href);
+  u.search = "";
+  u.hash = "";
+  u.searchParams.set(ADDRESS_PARAM, address);
+  return u.toString();
+}
 const utc = (iso: string) => iso.replace("T", " ").slice(0, 19) + " UTC";
 
 /**
@@ -27,8 +85,11 @@ export function WalletCheck({
   onProtect,
   protectHint,
   headingLevel = 2,
+  readUrl = false,
 }: {
   initialAddress?: string | null;
+  /** Run the check for ?a=qor1… on load (the landing page only). */
+  readUrl?: boolean;
   /** Where "not protected" sends people (the landing page links to Act 3). */
   onProtect?: () => void;
   /** Shown instead of the button when there's nowhere to send them (Act 3 itself). */
@@ -43,15 +104,44 @@ export function WalletCheck({
   const [error, setError] = useState<{ code: string; message: string } | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
 
   // A newly connected wallet fills the box, unless the visitor already typed something.
   useEffect(() => {
     if (initialAddress) setAddress((a) => a || initialAddress);
   }, [initialAddress]);
 
-  async function submit(e: FormEvent) {
+  // A shared link (?a=qor1…) runs the check straight away and brings it into view.
+  const readOnce = useRef(false);
+  const resultRef = useRef<HTMLDivElement>(null);
+  const scrollToResult = useRef(false);
+  useEffect(() => {
+    if (!readUrl || readOnce.current) return;
+    readOnce.current = true;
+    const a = addressFromUrl();
+    if (!a) return;
+    setAddress(a);
+    sectionRef.current?.scrollIntoView({ block: "start" });
+    scrollToResult.current = true;
+    void run(a);
+    // Runs once, on load.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [readUrl]);
+
+  // After a shared link's check, bring the verdict itself into view.
+  useEffect(() => {
+    if ((result || error) && scrollToResult.current) {
+      scrollToResult.current = false;
+      (resultRef.current ?? sectionRef.current)?.scrollIntoView({ block: "start" });
+    }
+  }, [result, error]);
+
+  function submit(e: FormEvent) {
     e.preventDefault();
-    const a = address.trim();
+    void run(address.trim());
+  }
+
+  async function run(a: string) {
     setResult(null);
     if (!QOR_ADDRESS.test(a)) {
       setError({ code: "bad-address", message: "not a qor1 address" });
@@ -66,7 +156,14 @@ export function WalletCheck({
     try {
       const r = await checkWallet(a);
       setResult(r);
-      setAnnouncement(r.protected ? "Result: a post-quantum key is registered for this address." : "Result: no post-quantum key is registered for this address.");
+      const v = VERDICT[verdictOf(r)];
+      setAnnouncement(`Result: ${v.word} ${v.text}`);
+      // Make the result shareable: the page URL now carries ?a=.
+      try {
+        window.history.replaceState(window.history.state, "", shareLink(r.address));
+      } catch {
+        /* some in-app browsers refuse; the copy button still works */
+      }
     } catch (err) {
       const e2 = err instanceof WalletCheckError ? err : new WalletCheckError("internal", String(err));
       setError({ code: e2.code, message: e2.message });
@@ -81,7 +178,7 @@ export function WalletCheck({
   const H = headingLevel === 2 ? "h2" : "h3";
   const invalid = error?.code === "bad-address";
   return (
-    <section className="walletcheck" aria-labelledby={`${id}-title`}>
+    <section ref={sectionRef} className="walletcheck" aria-labelledby={`${id}-title`}>
       <H id={`${id}-title`}>is my wallet protected?</H>
       <p className="walletcheck__lead">
         Paste any qor1 address. We read three things about it from Diana testnet. Nothing is signed and no wallet is needed.
@@ -121,7 +218,11 @@ export function WalletCheck({
           {error.code !== "bad-address" && <span className="muted"> ({error.code}: {error.message})</span>}
         </p>
       )}
-      {result && <Answers r={result} onProtect={onProtect} protectHint={protectHint} />}
+      {result && (
+        <div ref={resultRef}>
+          <Answers r={result} onProtect={onProtect} protectHint={protectHint} />
+        </div>
+      )}
 
       <p className="visually-hidden" aria-live="polite">
         {announcement}
@@ -134,10 +235,13 @@ function Answers({ r, onProtect, protectHint }: { r: Result; onProtect?: () => v
   const pk = r.publicKey;
   const pq = r.pqcKey;
   const w = r.evmWindow;
+  const verdict = verdictOf(r);
+  const v = VERDICT[verdict];
   return (
     <Panel title={`diana's answer · ${short(r.address)}`} className="walletcheck__result">
-      <p className={`walletcheck__verdict ${r.protected ? "lime" : "orange"}`}>
-        {r.protected ? "second lock registered." : "no second lock registered yet."}
+      <p className="walletcheck__verdict" data-verdict={verdict}>
+        <span className={`walletcheck__verdict-word ${v.tone}`}>{v.word}</span>{" "}
+        <span className="walletcheck__verdict-text">{noBreakTerms(v.text)}</span>
       </p>
       <ol className="walletcheck__answers">
         <li>
@@ -202,22 +306,72 @@ function Answers({ r, onProtect, protectHint }: { r: Result; onProtect?: () => v
           registered first.
         </p>
       )}
-      {!r.protected &&
-        (onProtect ? (
-          <Button variant="quiet" arrow onClick={onProtect}>
-            protect a wallet in act 3
-          </Button>
-        ) : protectHint ? (
-          <p className="walletcheck__note">{protectHint}</p>
-        ) : null)}
+      {!r.protected && (
+        <div className="walletcheck__fix">
+          <p className="walletcheck__note">
+            On QoreChain, whoever registers the second lock first owns it, so add yours before anyone holding your classic key can.
+          </p>
+          {onProtect ? (
+            <Button variant="quiet" arrow onClick={onProtect}>
+              add your second lock
+            </Button>
+          ) : protectHint ? (
+            <p className="walletcheck__note">{protectHint}</p>
+          ) : null}
+        </div>
+      )}
       <details className="walletcheck__raw">
         <summary>show raw responses</summary>
         <RawBox label="account" reply={r.raw.account} net={`${r.network.name} · ${r.network.chainId}`} />
         <RawBox label="post-quantum key" reply={r.raw.pqcKey} net={`${r.network.name} · ${r.network.chainId}`} />
         <RawBox label="evm window" reply={r.raw.evmWindow} net={`${r.network.name} · ${r.network.chainId}`} />
       </details>
+      <CopyLink address={r.address} />
       <p className="muted evidence-foot">checked {utc(r.checkedAt)} · read-only, nothing signed</p>
     </Panel>
+  );
+}
+
+/** "copy link": the shareable ?a= link; shows the link to copy by hand if the clipboard is blocked. */
+function CopyLink({ address }: { address: string }) {
+  const id = useId();
+  const link = shareLink(address);
+  const [state, setState] = useState<"idle" | "copied" | "manual">("idle");
+  const manualRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => setState("idle"), [address]);
+  useEffect(() => {
+    if (state === "manual") manualRef.current?.select();
+  }, [state]);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(link);
+      setState("copied");
+    } catch {
+      setState("manual");
+    }
+  }
+
+  return (
+    <div className="walletcheck__share">
+      <Button small onClick={copy} aria-describedby={`${id}-status`}>
+        copy link
+      </Button>
+      <span id={`${id}-status`} className="walletcheck__sharestatus mono" role="status">
+        {state === "copied" ? "link copied" : state === "manual" ? "copy this link:" : ""}
+      </span>
+      {state === "manual" && (
+        <input
+          ref={manualRef}
+          className="walletcheck__input walletcheck__sharelink px mono"
+          readOnly
+          value={link}
+          aria-label="shareable link"
+          onFocus={(e) => e.currentTarget.select()}
+        />
+      )}
+    </div>
   );
 }
 

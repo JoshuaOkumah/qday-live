@@ -815,9 +815,40 @@
 }
 .walletcheck__verdict {
   margin: 0 0 var(--space-3);
+  font-family: var(--font-mono);
+  font-size: 15px;
+  line-height: 1.5;
+  max-width: 62ch;
+}
+/* The one-word verdict in the pixel face; the claim itself stays in mono. */
+.walletcheck__verdict-word {
   font-family: var(--font-pixel);
   font-weight: 600;
   font-size: 20px;
+}
+.walletcheck__fix {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  margin-bottom: var(--space-3);
+}
+.walletcheck__fix .walletcheck__note {
+  margin: 0;
+}
+.walletcheck__share {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin-top: var(--space-3);
+}
+.walletcheck__sharestatus {
+  font-size: 13px;
+  color: var(--muted);
+}
+.walletcheck__sharelink {
+  flex: 1 1 100%;
+  font-size: 12.5px;
 }
 .lime {
   color: var(--lime);
@@ -872,4 +903,8 @@
   padding-top: var(--space-5);
   border-top: 3px solid var(--slot-outer);
   max-width: 760px;
+}
+
+.nowrap {
+  white-space: nowrap;
 }

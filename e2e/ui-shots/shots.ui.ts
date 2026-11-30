@@ -62,11 +62,11 @@ test("screens", async ({ page }, info) => {
     const section = page.locator(".walletcheck").first();
     await box.fill("qor1kyak37z3h37cyykll34a28hnr59p0eqcjmpuj3");
     await page.getByRole("button", { name: "check", exact: true }).first().click();
-    await expect(page.getByText("second lock registered.")).toBeVisible();
+    await expect(page.locator('.walletcheck__verdict[data-verdict="protected"]')).toBeVisible();
     await section.screenshot({ path: out("0b-walletcheck-registered", d) });
     await box.fill("qor1h6u2uq48rc0xk4tamxp89sk5u64vp0cg5hdksv");
     await page.getByRole("button", { name: "check", exact: true }).first().click();
-    await expect(page.getByText("no second lock registered yet.")).toBeVisible();
+    await expect(page.locator('.walletcheck__verdict:not([data-verdict="protected"])')).toBeVisible();
     await page.getByText("show raw responses").click();
     await section.screenshot({ path: out("0c-walletcheck-unregistered-raw", d) });
     await page.evaluate(() => window.scrollTo(0, 0));
