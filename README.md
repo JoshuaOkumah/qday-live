@@ -25,6 +25,40 @@ Diana testnet (`qorechain-diana`, EVM chain id 9800). Native transactions link t
 
 Every live Act 2 run sends a new transaction, so every refusal has its own hash. The proof table below and the app's recorded fallback use an earlier run, [`C7B6539C4FDDF71C35F1D853402F8C94AB66F2F7689D041EC11AD4A044E9F861`](docs/evidence/act2-takeover-refused-run.json) (29 Nov, 04:26 UTC); the screenshot is a later live run, `AE88CD06…` (29 Nov, 15:11 UTC). Both are real, with the same code 234 refusal, and both are in [docs/onchain-evidence.md](docs/onchain-evidence.md).
 
+
+### Check our evidence yourself
+
+No wallet, no keys, no `.env`: the checker only reads Diana's public REST API and EVM RPC, and takes every expected value from [`docs/evidence/`](docs/evidence) and the Hardhat Ignition record. It exits 0 only if every check passes, and includes a control that flips one byte of the Act 3 ML-DSA-87 signature in memory and must be rejected.
+
+```sh
+git clone https://github.com/JoshuaOkumah/qday-live && cd qday-live && npm ci && npm run verify:evidence
+```
+
+Sample output (30 Nov 2026, shortened):
+
+```
+PASS     1   Act 3 hybrid tx F699BE1B…0EDD (QoreSign inspectTransaction)
+             ✓ code 0 · ✓ in block 10858954 · ✓ ML-DSA-87 layer present · ✓ verified · ✓ tier pqc
+PASS     2   SurvivorRegistry 0x5052F70e70b69B88906A9C3870c0b5B06E87f29a
+             ✓ contract code exists (2269 bytes, eth_getCode)
+PASS     3a  deploy tx 0x8c9865…0fc5           ✓ status success · ✓ block 10857956
+PASS     3b  survivor record tx 0x5e305a…f8b5  ✓ status success · ✓ block 10858961
+PASS     4   Act 2 takeover A2E3C34E…1E07
+             ✓ code 0 · ✓ in block 10947277 · ✓ MsgRegisterPQCKeyV2 · ✓ signed classic-only
+             ✓ registered key is the thief's (starts c1848676ab928bff, as recorded)
+RECORDED 5   Act 2 key swap refused AE88CD06…79EE
+             RECORDED · refused before any block, code 234, see docs/evidence/act2-swap-refused-run.json
+PASS     6   demo account qor1zd093y0y6lglcv05pvrfxcvjp7zc58xzl9yf0s
+             ✓ ML-DSA-87 key registered now (live)
+
+PASS     control control: one byte of the Act 3 ML-DSA-87 signature flipped in memory
+             control: tampered signature rejected ✓ (invalid_signature)
+
+ALL CHECKS PASSED · 8/8
+```
+
+It also runs daily in the [Live check](.github/workflows/live-check.yml) workflow.
+
 ---
 
 ## The problem
@@ -83,7 +117,8 @@ Needs Node 20.11+.
 
 ```sh
 npm install
-npm test                 # ecc-lab (25) + server (46) + survivor-card (14) unit tests
+npm test                 # ecc-lab (25) + server (53) + survivor-card (14) unit tests
+npm run verify:evidence  # read-only re-check of the on-chain evidence on Diana (no keys needed)
 npm run test:contracts   # SurvivorRegistry (Hardhat, simulated network)
 npm run test:e2e         # Playwright + axe on laptop and phone sizes (50)
 npm run test:live        # short check of the live site, API and Diana (also runs daily in GitHub Actions)

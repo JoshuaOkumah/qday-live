@@ -1,7 +1,8 @@
 name: Live check
 
-# Once a day, a short Playwright run against the LIVE site, its API and Diana
-# testnet (e2e-live/). Also runnable by hand from the Actions tab.
+# Once a day: re-check the on-chain evidence (npm run verify:evidence), then a
+# short Playwright run against the LIVE site, its API and Diana testnet
+# (e2e-live/). Also runnable by hand from the Actions tab.
 on:
   schedule:
     - cron: "17 6 * * *" # 06:17 UTC daily
@@ -26,6 +27,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Re-check the on-chain evidence (read-only)
+        run: npm run verify:evidence
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Playwright against https://qday-live.vercel.app

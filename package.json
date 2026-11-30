@@ -22,7 +22,8 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test:e2e": "playwright test",
     "cover": "tsx e2e/cover.render.ts",
-    "test:live": "playwright test -c e2e-live/playwright.config.ts"
+    "test:live": "playwright test -c e2e-live/playwright.config.ts",
+    "verify:evidence": "tsx apps/server/scripts/verify-evidence.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

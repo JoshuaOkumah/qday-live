@@ -1,0 +1,21 @@
+{
+  "note": "Act 3, first real QoreX run on https://qday-live.vercel.app (27 Nov 2026). A hybrid-signed (secp256k1 + ML-DSA-87) MsgSend of 1 uqor to self, signed in QoreX, then recorded in SurvivorRegistry on Diana's EVM. Values copied from docs/onchain-evidence.md (\"First real QoreX run\"). The contract address and deploy tx come from contracts/ignition/deployments/chain-9800.",
+  "network": {
+    "name": "diana testnet",
+    "chainId": "qorechain-diana",
+    "rest": "https://api-testnet.qore.host",
+    "evmChainId": 9800,
+    "evmRpc": "https://evm-testnet.qore.host"
+  },
+  "hybridTx": {
+    "txhash": "F699BE1BF3104956D8F2792A82EAD4E9F4E9F97AC7B7FD5DAEEC760C5B660EDD",
+    "height": 10858954,
+    "signer": "qor1kyak37z3h37cyykll34a28hnr59p0eqcjmpuj3",
+    "message": "/cosmos.bank.v1beta1.MsgSend",
+    "memo": "QDAYLIVE v1 9b1a5526410ee446"
+  },
+  "survivorRecord": {
+    "evmTxHash": "0x5e305a5fcbf6a65785db2a01f89b0f035a22d908304b0836000444a2129af8b5",
+    "blockNumber": 10858961
+  }
+}

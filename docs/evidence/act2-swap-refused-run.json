@@ -1,0 +1,20 @@
+{
+  "note": "Act 2 right vault, live run on https://qday-live.vercel.app (the README screenshot, docs/screenshot-act2.png). The thief, holding only the classic key, tries to swap in its own ML-DSA-87 key on the protected demo account. Diana refused it at CheckTx, so it never reached a block and has no chain record. Fields copied verbatim from docs/onchain-evidence.md (\"README screenshot run\"), where the reply was recorded when it happened; the server's cache of the full run did not survive a Render restart.",
+  "network": { "name": "diana testnet", "chainId": "qorechain-diana", "rest": "https://api-testnet.qore.host" },
+  "ranAt": "2026-11-29T15:11:53Z",
+  "takeover": {
+    "sent": {
+      "message": "/qorechain.pqc.v1.MsgRegisterPQCKeyV2",
+      "from": "qor1zd093y0y6lglcv05pvrfxcvjp7zc58xzl9yf0s",
+      "signatures": "classic secp256k1 only",
+      "pqSignatureAttached": false
+    },
+    "response": {
+      "code": 234,
+      "codespace": "pqc",
+      "raw_log": "account qor1zd093y0y6lglcv05pvrfxcvjp7zc58xzl9yf0s has a registered PQC key; register and migrate need its hybrid signature: PQC key maintenance from a keyed account needs the hybrid signature",
+      "txhash": "AE88CD062CD174B635DFB42C1EAEE5D916763CF3368E749A4465C090A7A179EE",
+      "height": "0"
+    }
+  }
+}
