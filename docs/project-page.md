@@ -6,7 +6,7 @@ Ready to paste. Every hash and address below comes from [docs/onchain-evidence.m
 
 ## Description
 
-Q-Day Live makes the quantum threat to crypto wallets visible in three short acts. Act 1 runs in your browser: a wallet on a deliberately tiny elliptic curve gets its private key recovered from its public key, and forged transfers drain a labelled simulated ledger. A laptop can only do this because the key is tiny; at real size it needs Shor's algorithm on a large quantum computer. Act 2 takes the same thief to QoreChain's Diana testnet, and finds that the real threat there is a takeover, not a drain: on an account with no post-quantum key, Diana accepted the thief's own ML-DSA-87 key registration signed with the classic key alone (code 0, `A2E3C34E6B7EC30641985ACE2C629A156019323245E9EB7396B77FF1B2D81E07`), while on an account with a registered key the same swap is refused live (code 234, codespace pqc). Without a second lock, the thief adds theirs; with one, they can't. In Act 3 you connect QoreX and sign one 1 uqor transfer to yourself; our server checks it with QoreSign and records you in a SurvivorRegistry contract on Diana's EVM (`0x5052F70e70b69B88906A9C3870c0b5B06E87f29a`). The first real run: `F699BE1BF3104956D8F2792A82EAD4E9F4E9F97AC7B7FD5DAEEC760C5B660EDD` (hybrid ML-DSA-87, signed in QoreX).
+Q-Day Live makes the quantum threat to crypto wallets visible in three short acts. Act 1 runs in your browser: a wallet on a deliberately tiny elliptic curve gets its private key recovered from its public key, and forged transfers drain a labelled simulated ledger. A laptop can only do this because the key is tiny; at real size it needs Shor's algorithm on a large quantum computer. Act 2 takes the same thief to QoreChain's Diana testnet, and finds that the real threat there is a takeover, not a drain: on an account with no post-quantum key, Diana accepted the thief's own ML-DSA-87 key registration signed with the classic key alone (code 0, `A2E3C34E6B7EC30641985ACE2C629A156019323245E9EB7396B77FF1B2D81E07`), while on an account with a registered key the same swap is refused live (code 234, codespace pqc). Without a second lock, the thief adds theirs; with one, they can't. In Act 3 you connect QoreX and sign one 1 uqor transfer to yourself; the server checks it with QoreSign and records you in a SurvivorRegistry contract on Diana's EVM (`0x5052F70e70b69B88906A9C3870c0b5B06E87f29a`). The first real run: `F699BE1BF3104956D8F2792A82EAD4E9F4E9F97AC7B7FD5DAEEC760C5B660EDD` (hybrid ML-DSA-87, signed in QoreX).
 
 Live: https://qday-live.vercel.app · Code: https://github.com/JoshuaOkumah/qday-live
 
@@ -14,7 +14,7 @@ Live: https://qday-live.vercel.app · Code: https://github.com/JoshuaOkumah/qday
 
 ## How it's made
 
-**Architecture.** An npm-workspaces monorepo scaffolded with create-qorechain-dapp 0.14.0: `apps/web` (Vite + React + TypeScript, from the `fullstack-web` template, on Vercel), `apps/server` (Express 5 on Render), `packages/ecc-lab` (tiny-curve ECDSA and baby-step giant-step key recovery in pure TypeScript with BigInt), and `contracts` (Hardhat 3 + viem, from the `hardhat` template; `SurvivorRegistry.sol` deployed with Hardhat Ignition).
+**Architecture.** I built Q-Day Live as an npm-workspaces monorepo scaffolded with create-qorechain-dapp 0.14.0: `apps/web` (Vite + React + TypeScript, from the `fullstack-web` template, on Vercel), `apps/server` (Express 5 on Render), `packages/ecc-lab` (tiny-curve ECDSA and baby-step giant-step key recovery in pure TypeScript with BigInt), and `contracts` (Hardhat 3 + viem, from the `hardhat` template; `SurvivorRegistry.sol` deployed with Hardhat Ignition).
 
 **QoreChain kits used** (from the package.json files):
 - `@qorechain/qorex-types` (web): connect QoreX and sign with `qorexSignAndBroadcast`.
@@ -24,11 +24,11 @@ Live: https://qday-live.vercel.app · Code: https://github.com/JoshuaOkumah/qday
 
 **Network features used.** Hybrid native signatures (secp256k1 + ML-DSA-87) via QoreX; PQC key registration (`MsgRegisterPQCKeyV2`) and the `pqc` module's CheckTx refusals (codes 8, 20 and 234), shown verbatim; PQC account and EVM-window queries on Diana's REST API (also behind the "is my wallet protected?" check); the EVM authorisation window (hybrid-signed `MsgOpenEVMWindow`, opened only right before a record); and a Solidity contract on Diana's EVM (chain id 9800).
 
-**What was hard.** Showing a refusal honestly: the app never says "refused" or "protected" until Diana's real reply arrives, and the raw reply stays on screen. The other surprise was the finding itself: we set out to show the chain blocking a classic-key drain, then found that registration is the one message Diana accepts with the classic key alone, so the real risk is a race to register the second lock. We rebuilt Act 2 around that.
+**What was hard.** Showing a refusal honestly: I made sure the app never says "refused" or "protected" until Diana's real reply arrives, and the raw reply stays on screen. The other surprise was the finding itself: I set out to show the chain blocking a classic-key drain, then found that registration is the one message Diana accepts with the classic key alone, so the real risk is a race to register the second lock. I rebuilt Act 2 around that.
 
-**Honest limits.** Act 1 breaks a 32-bit toy key with a classical shortcut, not a real key. QoreChain isn't "unbreakable"; it requires ML-DSA-87, which Shor's algorithm doesn't break, and ML-DSA is young. The EVM lane is classic-only behind a hybrid-signed window. Act 2's thief is our server holding the classic keys, and the control group is one recorded run. Testnet only.
+**Honest limits.** Act 1 breaks a 32-bit toy key with a classical shortcut; I didn't break a real key. QoreChain isn't "unbreakable"; it requires ML-DSA-87, which Shor's algorithm doesn't break, and ML-DSA is young. The EVM lane is classic-only behind a hybrid-signed window. Act 2's thief is my own server holding the classic keys, and the control group is one recorded run. Testnet only.
 
-**AI use.** Built with Claude (chat and Claude Code), which wrote most of the code, tests and docs under Joshua's direction and review. Every chain result is Diana's own reply. Details: https://github.com/JoshuaOkumah/qday-live/blob/main/AI_USAGE.md
+**AI use.** I designed and directed the project, and used Claude (chat and Claude Code) as my assistant and coder: it wrote code, tests and docs to my instructions, and I reviewed every change. Every chain result is Diana's own reply. Details: https://github.com/JoshuaOkumah/qday-live/blob/main/AI_USAGE.md
 
 ---
 
@@ -59,7 +59,7 @@ qor1h6u2uq48rc0xk4tamxp89sk5u64vp0cg5hdksv
 1. Act 2 demo account (protected; ML-DSA-87 registered).
 2. Act 2 control account (no key, taken over in the recorded run).
 3. SurvivorRegistry deployer = verifier (server-held).
-4. Act 3 visitor wallet (Joshua's QoreX wallet, first real run). It's already public in the evidence doc; drop it if you'd rather not list it.
+4. Act 3 visitor wallet (my QoreX wallet, first real run). It's already public in the evidence doc; drop it if you'd rather not list it.
 5. Act 2 attacker (receive-only).
 
 ---

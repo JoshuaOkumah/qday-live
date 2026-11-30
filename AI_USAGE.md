@@ -1,37 +1,38 @@
 # AI usage
 
-Q-Day Live was built by one person (Joshua Okumah) with heavy help from AI. This page says exactly what the AI did, what Joshua did, and how the claims in the app were checked, so nobody has to take our word for them.
+I built Q-Day Live: the idea, the design and the decisions are mine. I used AI as my assistant and to write code. This page sets out what I did, what the AI helped with, and how I checked the claims in the app, so nobody has to take my word for them.
 
-## Tools
+## What I did
 
-| Tool | Used for |
-|---|---|
-| **Claude in chat** (claude.ai) | Planning: the three-act idea, the hackathon brief that became [`CLAUDE.md`](CLAUDE.md), design-system decisions, and working out what to ask at the QoreChain clinic. |
-| **Claude Code** (in VS Code) | Most of the code, tests and docs, working in this repo under the rules in [`CLAUDE.md`](CLAUDE.md). Every commit it helped write carries a `Co-Authored-By: Claude` line; that is every commit in this repo. |
+- **The idea and the story:** I chose the Quantum Pass track and came up with Q-Day Live: break a wallet, watch QoreChain stop the thief, then protect your own, in about two minutes.
+- **Design and direction:** I set the "Retro Vault Arcade" look, the three-act flow, the honesty rules, the scope and what to cut. I wrote the project brief ([`CLAUDE.md`](CLAUDE.md)) that the AI worked from.
+- **Product decisions:** I reshaped Act 2 around the takeover ("without a second lock, the thief adds theirs; with one, they can't"), and added the control group, the "is my wallet protected?" check, the survivor share card and the daily live check. I chose the hosting (Vercel + Render).
+- **Review:** I read every diff and screenshot before it was merged, and sent work back when the copy, the design or the proof wasn't right.
+- **Testing by hand:** I ran every act on a laptop and on a phone, including Act 3 inside the QoreX in-app browser. The first real QoreX run, `F699BE1B…`, is mine.
+- **Chain setup:** I created the Act 2 demo account, funded accounts from the Diana faucet, registered ML-DSA-87 keys, and set the server secrets on Render. Keys and recovery codes were never printed in the terminal or pasted into a chat.
+- **Spending:** I approved every step that spent test QOR before it ran (contract deploy, EVM windows, the control-group funding and takeover).
+- **Video:** I recorded the demo video.
 
-No AI image or video generators were used: the five pixel-art pieces are SVG grids written as code, and the screenshots are captures of the running app.
+## How I used AI
 
-## What the AI did
+| Tool                           | Role                                                                                                                                                                            |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Claude in chat** (claude.ai) | My assistant: a sounding board for planning, help drafting the brief, and preparing my questions for the QoreChain clinic.                                                      |
+| **Claude Code** (in VS Code)   | My coder: it wrote code, tests and docs to my instructions, inside the rules of [`CLAUDE.md`](CLAUDE.md). Every commit it helped write carries a `Co-Authored-By: Claude` line. |
 
-- **Architecture:** the monorepo layout (web, server, ecc-lab, contracts), the server API, how Act 2 broadcasts a classic-only transaction and reports Diana's reply unchanged, and the Act 3 verify-then-record pipeline.
-- **Code:** the tiny-curve ECDSA and baby-step giant-step key recovery (`packages/ecc-lab`), the Express server, the React screens and design-system components, `SurvivorRegistry.sol`, the survivor share card, and the Act 2 control-group script.
-- **Tests:** unit tests (ecc-lab, server, survivor card), Hardhat contract tests, Playwright + axe end-to-end tests on laptop and phone sizes, and the daily live check in GitHub Actions.
-- **Docs:** the README, [`docs/onchain-evidence.md`](docs/onchain-evidence.md), the UI-pass notes, and this file.
-- **Video:** the script and shot list in [`docs/video-script.md`](docs/video-script.md). The recording itself is Joshua's.
+I used Claude Code to write these, each to my spec and after my review:
 
-## What Joshua did
+- **Code:** the tiny-curve ECDSA and key recovery (`packages/ecc-lab`), the Express server, the React screens and components, `SurvivorRegistry.sol`, the share card, and the Act 2 control-group script.
+- **Tests:** unit tests, Hardhat contract tests, Playwright + axe end-to-end tests on laptop and phone sizes, and the daily live check.
+- **Docs:** drafts of the README, [`docs/onchain-evidence.md`](docs/onchain-evidence.md), the video script ([`docs/video-script.md`](docs/video-script.md)) and this page, which I edited and approved.
 
-- **Decisions:** the idea and the track, the scope and what to cut, the design system, the move from "drain" to "takeover" in Act 2, hosting (Vercel + Render), and sign-off on the wording on screen.
-- **Review:** read the diffs and screenshots before each merge, and asked for changes when the copy or the proof was unclear.
-- **Testing by hand:** ran every act on a laptop and on a phone, including Act 3 inside the QoreX in-app browser (the first real QoreX run, `F699BE1B…`, is his).
-- **Chain setup:** created the Act 2 demo account, funded accounts from the Diana faucet, registered ML-DSA-87 keys, and set the server secrets on Render. Scripts that create keys write them to git-ignored files; keys and recovery codes were never printed in the terminal or pasted into a chat.
-- **Spending:** approved every step that spent test QOR before it ran (contract deploy, EVM windows, the control-group funding and takeover).
+I didn't use any AI image or video generators: the pixel art is SVG written as code, and the screenshots are captures of the running app.
 
-## How the claims were checked
+## How I checked the claims
 
-The AI wrote code that talks to the chain; it did not write the chain's answers.
+The AI wrote code that talks to the chain; it didn't write the chain's answers.
 
-- **Verbatim chain replies.** Every chain result in the app is Diana's reply: live, or a recorded run labelled with its time and hash. Every hash and response quoted in the README is copied from a real run into [`docs/onchain-evidence.md`](docs/onchain-evidence.md) and [`docs/evidence/*.json`](docs/evidence), and can be re-checked on the public REST API (`https://api-testnet.qore.host`) or the EVM RPC (`https://evm-testnet.qore.host`).
-- **Honesty rules in code.** `CLAUDE.md` section 6 forbids faking a result. The UI only shows "refused", "protected" or "recorded" after the real response arrives, and the tests check that the error and refusal states are shown, not hidden.
+- **Verbatim chain replies.** Every chain result in the app is Diana's reply: live, or a recorded run labelled with its time and hash. Every hash and response quoted in the README is copied from a real run into [`docs/onchain-evidence.md`](docs/onchain-evidence.md) and [`docs/evidence/*.json`](docs/evidence). Anyone can re-check them on the public REST API (`https://api-testnet.qore.host`) or the EVM RPC (`https://evm-testnet.qore.host`).
+- **Honesty rules in code.** Section 6 of `CLAUDE.md` forbids faking a result. The UI only shows "refused", "protected" or "recorded" after the real response arrives, and the tests check that error and refusal states are shown, not hidden.
 - **Tests and CI.** `npm test`, the contract tests and the Playwright suite run on every push in [CI](.github/workflows/ci.yml). A [daily live check](.github/workflows/live-check.yml) runs against the deployed site and Diana.
-- **Re-checked before submission.** The hashes in the README's evidence block were re-read from Diana's REST API and EVM RPC on 30 Nov 2026: the included transactions returned code 0 / status 1 at the listed blocks, and the refused ones return "not found", because Diana refused them before any block.
+- **Re-checked before submission.** On 30 Nov 2026 I re-read the hashes in the README's evidence block from Diana's REST API and EVM RPC. The included transactions returned code 0 / status 1 at the listed blocks. The refused ones return "not found", because Diana refused them before any block.

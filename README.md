@@ -12,7 +12,7 @@ QoreChain "Build Before Q-Day" hackathon · **Quantum Pass** track · built by J
 
 ## On-chain evidence at a glance
 
-Diana testnet (`qorechain-diana`, EVM chain id 9800). Native transactions link to Diana's public REST API. Diana has no EVM explorer we could verify, so EVM hashes link to the deployment record or the evidence doc; check them with `eth_getTransactionReceipt` on `https://evm-testnet.qore.host`.
+Diana testnet (`qorechain-diana`, EVM chain id 9800). Native transactions link to Diana's public REST API. No verified Diana EVM explorer is listed, so EVM hashes link to the deployment record or the evidence doc; check them with `eth_getTransactionReceipt` on `https://evm-testnet.qore.host`.
 
 | What | Full hash / address |
 |---|---|
@@ -44,12 +44,12 @@ flowchart LR
 | Act | What happens | What is real |
 |---|---|---|
 | **1 · break** | A wallet is created on a deliberately tiny textbook curve (32-bit prime order). The attacker recovers the private key from the public address with baby-step giant-step, then signs forged transfers; the simulated ledger verifies each ECDSA signature, accepts them, and the balance drains to 0 (a tampered signature is refused as a control). | Real ECDSA maths and a real key-recovery search, all local. The ledger is a labelled simulation. The screen always says: *a laptop can only do this because the key is tiny; at real size it needs Shor's algorithm.* |
-| **2 · try** | On QoreChain a transfer needs a post-quantum signature too, so the classic key alone can't move funds (Diana refuses it). The real threat is a **takeover**: whoever holds the classic key registers their own ML-DSA-87 key first. Two vaults, same thief (our server, holding both classic keys). Right: an account with a registered ML-DSA-87 key; the thief tries to swap in their own key with the classic signature only, then tries a transfer. Left (control group): an account that never registered a key. | Right, live: Diana's reply verbatim, `code 234 · pqc · "…register and migrate need its hybrid signature"` for the key swap, and `code 20 · pqc · "hybrid PQC signature required"` for the transfer (in the details). Left: one real recorded run (29 Nov), every reply verbatim: transfer refused (code 8), the thief's key registration accepted (code 0), the owner's send and re-registration refused (codes 20 and 234). Without a second lock, the thief adds theirs; with one, they can't. |
-| **3 · protect** | You connect QoreX and approve one `MsgSend` of 1 uqor to yourself. QoreX adds the ML-DSA-87 signature. Our server reads the tx back with QoreSign's `inspectTransaction` and shows "protected" only if all six checks pass, then records you in `SurvivorRegistry` on Diana's EVM. | Your real hybrid transaction and a real contract record. "Recorded" appears only after the EVM receipt. |
+| **2 · try** | On QoreChain a transfer needs a post-quantum signature too, so the classic key alone can't move funds (Diana refuses it). The real threat is a **takeover**: whoever holds the classic key registers their own ML-DSA-87 key first. Two vaults, same thief (the server, holding both classic keys). Right: an account with a registered ML-DSA-87 key; the thief tries to swap in their own key with the classic signature only, then tries a transfer. Left (control group): an account that never registered a key. | Right, live: Diana's reply verbatim, `code 234 · pqc · "…register and migrate need its hybrid signature"` for the key swap, and `code 20 · pqc · "hybrid PQC signature required"` for the transfer (in the details). Left: one real recorded run (29 Nov), every reply verbatim: transfer refused (code 8), the thief's key registration accepted (code 0), the owner's send and re-registration refused (codes 20 and 234). Without a second lock, the thief adds theirs; with one, they can't. |
+| **3 · protect** | You connect QoreX and approve one `MsgSend` of 1 uqor to yourself. QoreX adds the ML-DSA-87 signature. The server reads the tx back with QoreSign's `inspectTransaction` and shows "protected" only if all six checks pass, then records you in `SurvivorRegistry` on Diana's EVM. | Your real hybrid transaction and a real contract record. "Recorded" appears only after the EVM receipt. |
 
 The six Act 3 checks: in a block with code 0 · ML-DSA-87 layer present · verified against your registered key · security tier `pqc` · memo carries this visit's nonce · exactly 1 uqor from you to you.
 
-**Is my wallet protected?** On the landing page and in Act 3, paste any `qor1` address and get three plain answers read from Diana (through our server, because Diana's REST API sends no CORS headers; read-only, nothing signed): is its public key exposed on chain, is a post-quantum key registered (with proof of possession when Diana reports it), and is an EVM window open right now. The raw replies are one tap away; not protected links to Act 3.
+**Is my wallet protected?** On the landing page and in Act 3, paste any `qor1` address and get three plain answers read from Diana (through the server, because Diana's REST API sends no CORS headers; read-only, nothing signed): is its public key exposed on chain, is a post-quantum key registered (with proof of possession when Diana reports it), and is an EVM window open right now. The raw replies are one tap away; not protected links to Act 3.
 
 ## On-chain proof (Diana testnet, `qorechain-diana` / EVM 9800)
 
@@ -104,19 +104,19 @@ Hosting: web on Vercel, API on Render's free plan (it sleeps when idle; the app 
 
 ## Honest limits
 
-- **Act 1 is a local simulation on a toy curve.** It breaks a 32-bit key with a classical shortcut. We did not break a real key, and nobody can do that classically at real size.
+- **Act 1 is a local simulation on a toy curve.** It breaks a 32-bit key with a classical shortcut. I did not break a real key, and nobody can do that classically at real size.
 - **QoreChain is not "unbreakable".** It requires a NIST post-quantum signature (ML-DSA-87, FIPS 204) that Shor's algorithm does not break. ML-DSA is young: well studied, but with far less time in the field than elliptic curves.
 - **The EVM lane is classic-only.** QoreChain gates every EVM transaction behind a hybrid-signed authorisation window, but the EVM transaction itself carries a secp256k1 signature. The survivor record lives there, so it is a public pointer to your proof; the proof is your native hybrid transaction.
-- **Act 2's thief is our server.** It holds the demo account's classic key to simulate "the classic key has been broken". The refusals are Diana's. The thief's ML-DSA-87 key for the swap attempt comes from a recovery code kept in the server's env, so the demo account would stay recoverable if Diana ever accepted it.
+- **Act 2's thief is my server.** It holds the demo account's classic key to simulate "the classic key has been broken". The refusals are Diana's. The thief's ML-DSA-87 key for the swap attempt comes from a recovery code kept in the server's env, so the demo account would stay recoverable if Diana ever accepted it.
 - **Act 2's left vault is one recorded run** (29 Nov 2026), not live: the takeover permanently burns the account it runs on. Every reply in it is Diana's, verbatim, and the takeover tx is on chain. The script that made it is in the repo.
 - **A registered key isn't proof it's yours.** The wallet check can tell that a post-quantum key is registered, not who registered it; Act 2's control group shows why that matters. Register yours (QoreX does it once) before anyone else can.
-- The survivors counter reads `SurvivorRegistry` events and leaves out our own test account; it counts wallets, not people.
+- The survivors counter reads `SurvivorRegistry` events and leaves out my own test account; it counts wallets, not people.
 - Testnet only (Diana). Test QOR has no value.
 
 ## Credits
 
 - QoreChain: Diana testnet, `create-qorechain-dapp`, `@qorechain/sdk`, `@qorechain/evm`, `@qorechain/qorex-types`, `@qorechain/qoresign`, QoreX.
 - Fonts: Pixelify Sans and IBM Plex Mono (via Fontsource). Pixel art drawn for this project.
-- Built with help from **Claude (Anthropic)** as a coding assistant: it wrote much of the code and tests with me, under my direction and review. Every chain result shown in the app and in this README comes from the real network. What the AI did, what I did, and how the claims were checked: **[AI_USAGE.md](AI_USAGE.md)**.
+- Designed and directed by me; **Claude (Anthropic)** was my assistant and coder, writing code and tests to my instructions and review. Every chain result shown in the app and in this README comes from the real network. What I did, how I used AI, and how I checked the claims: **[AI_USAGE.md](AI_USAGE.md)**.
 
 MIT licensed. See [LICENSE](LICENSE).
