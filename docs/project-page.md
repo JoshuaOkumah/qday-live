@@ -8,24 +8,36 @@ Ready to paste. Every hash and address below comes from [docs/onchain-evidence.m
 
 Q-Day Live is a two-minute web app where you watch a crypto wallet get broken by a quantum-style attack, then watch QoreChain's real testnet stop the same thief, and finally protect your own wallet with QoreX.
 
-The problem
+### The problem
+
 Every wallet has a private key only you hold and a public key that anyone can see on the blockchain. Today no computer can work backwards from the public key to the private one. Q-Day is the day a quantum computer becomes powerful enough to do it. Nobody knows when that day comes, but every public key already on-chain will still be there. QoreChain's answer is a second lock: a post-quantum signature (ML-DSA-87) on every transfer. But a lock you can't see is a lock you have to take on trust. Q-Day Live lets you see it work.
 
-What it does
+### What it does
+
 1 · Break: in your browser, a wallet with a deliberately tiny key is cracked from its public key in seconds, and forged transfers drain it (a labelled simulation; at real key size this is a quantum computer's job).
+
 2 · Try: the same thief goes to QoreChain's Diana testnet. On an account with no second lock, the thief registers their own post-quantum key using only the stolen classic key, and the chain accepts it: the real owner is locked out. On an account that already has its second lock, the same move is refused (code 234). Every reply on screen is the chain's own.
+
 3 · Protect: connect QoreX and send yourself a tiny test payment, signed both the classic and the post-quantum way. The app checks it six ways against the chain, then records you as a survivor in a smart contract.
+
 Plus a read-only "is my wallet protected?" check for any qor1 address. No sign-up, and no wallet needed until Act 3.
 
-Why it matters
+### Why it matters
+
 I set out to show QoreChain blocking a drain. Instead I found that on QoreChain the real Q-Day risk is a takeover: whoever registers the second lock first owns the account. Q-Day Live turns that into something anyone can see in two minutes, and shows how to get there first.
 
-Quantum Pass requirements, on Diana testnet
+### Quantum Pass requirements, on Diana testnet
+
 · Built with create-qorechain-dapp, the QoreChain SDK, QoreSign and QoreX
+
 · QoreX connected: Act 3 is signed in QoreX
+
 · Hybrid ML-DSA-87 transaction: F699BE1BF3104956D8F2792A82EAD4E9F4E9F97AC7B7FD5DAEEC760C5B660EDD
+
 · Contract deployed: SurvivorRegistry 0x5052F70e70b69B88906A9C3870c0b5B06E87f29a
+
 · Takeover accepted (code 0): A2E3C34E6B7EC30641985ACE2C629A156019323245E9EB7396B77FF1B2D81E07
+
 · Swap refused (code 234): AE88CD062CD174B635DFB42C1EAEE5D916763CF3368E749A4465C090A7A179EE
 
 Try it: https://qday-live.vercel.app · Code: https://github.com/JoshuaOkumah/qday-live
