@@ -1,3 +1,4 @@
+import { DemoVideo, VIDEO_LENGTH, VIDEO_URL } from "../components/DemoVideo.js";
 import { PixelIcon } from "../components/PixelIcon.js";
 import { SurvivorCount } from "../components/SurvivorCount.js";
 import { Term } from "../components/Term.js";
@@ -100,6 +101,11 @@ export function Intro({ onStart, onProtect }: { onStart: () => void; onProtect?:
         </dl>
       </section>
 
+      <section className="landing" aria-labelledby="video-title">
+        <h2 id="video-title">watch the demo</h2>
+        <DemoVideo />
+      </section>
+
       <div className="landing">
         <WalletCheck onProtect={onProtect} readUrl />
       </div>
@@ -189,7 +195,10 @@ export function Intro({ onStart, onProtect }: { onStart: () => void; onProtect?:
           <a href={REPO} target="_blank" rel="noreferrer">
             github.com/JoshuaOkumah/qday-live
           </a>{" "}
-          · <span className="muted">demo video: coming soon</span>
+          ·{" "}
+          <a href={VIDEO_URL} target="_blank" rel="noreferrer">
+            demo video ({VIDEO_LENGTH})
+          </a>
         </p>
         <p>made by Joshua, student at FUTO</p>
       </footer>

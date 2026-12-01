@@ -11,7 +11,7 @@ I built Q-Day Live: the idea, the design and the decisions are mine. I used AI a
 - **Testing by hand:** I ran every act on a laptop and on a phone, including Act 3 inside the QoreX in-app browser. The first real QoreX run, `F699BE1B…`, is mine.
 - **Chain setup:** I created the Act 2 demo account, funded accounts from the Diana faucet, registered ML-DSA-87 keys, and set the server secrets on Render. Keys and recovery codes were never printed in the terminal or pasted into a chat.
 - **Spending:** I approved every step that spent test QOR before it ran (contract deploy, EVM windows, the control-group funding and takeover).
-- **Video:** I recorded the demo video.
+- **Video:** I directed and reviewed the demo video (https://youtu.be/BOPaZ8oQlkQ); Claude built it in Remotion, with an open-source narration voice (Kokoro).
 
 ## How I used AI
 
@@ -26,7 +26,7 @@ I used Claude Code to write these, each to my spec and after my review:
 - **Tests:** unit tests, Hardhat contract tests, Playwright + axe end-to-end tests on laptop and phone sizes, and the daily live check.
 - **Docs:** drafts of the README, [`docs/onchain-evidence.md`](docs/onchain-evidence.md), the video script ([`docs/video-script.md`](docs/video-script.md)) and this page, which I edited and approved.
 
-I didn't use any AI image or video generators: the pixel art is SVG written as code, and the screenshots are captures of the running app.
+I didn't use any AI image or video generators: the pixel art is SVG written as code, the video is rendered from code in Remotion, and the screenshots are captures of the running app. The one generative model in the media is the narration voice: Kokoro, an open-source text-to-speech model.
 
 ## How I checked the claims
 

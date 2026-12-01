@@ -40,7 +40,7 @@ I set out to show QoreChain blocking a drain. Instead I found that on QoreChain 
 
 · Swap refused (code 234): AE88CD062CD174B635DFB42C1EAEE5D916763CF3368E749A4465C090A7A179EE
 
-Try it: https://qday-live.vercel.app · Code: https://github.com/JoshuaOkumah/qday-live
+Try it: https://qday-live.vercel.app · Video (2:32): https://youtu.be/BOPaZ8oQlkQ · Code: https://github.com/JoshuaOkumah/qday-live
 
 ---
 
