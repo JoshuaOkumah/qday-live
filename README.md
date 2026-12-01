@@ -151,10 +151,28 @@ Every hash, address and verbatim response, with how each was produced: **[docs/o
 
 | Requirement | Where |
 |---|---|
-| Scaffolded with **create-qorechain-dapp** | `apps/web` from the `fullstack-web` template, `contracts` from the `hardhat` template (0.14.0) |
+| Scaffolded with **create-qorechain-dapp** | `apps/web` from the `fullstack-web` template, `contracts` from the `hardhat` template (0.14.0); [folders, commit and command](#scaffolded-with-create-qorechain-dapp) |
 | **Connect QoreX** | Act 3: `@qorechain/qorex-types` (`getKey`, `qorexSignAndBroadcast`), [`apps/web/src/lib/wallet.ts`](apps/web/src/lib/wallet.ts) |
 | **Deploy on testnet** | `SurvivorRegistry` on Diana, deployed with Hardhat Ignition after a hybrid-signed EVM window ([deployment record](contracts/ignition/deployments/chain-9800)) |
 | **Hybrid-signed transaction** | `F699BE1B…` above (QoreX), plus every EVM window the server opens |
+
+### Scaffolded with create-qorechain-dapp
+
+Both starters were generated with `create-qorechain-dapp` 0.14.0 and kept in their own folders with their structure:
+
+| Folder | Template | What it does here |
+|---|---|---|
+| [`apps/web`](apps/web) | `fullstack-web` | The web app: connects QoreX and sends the hybrid-signed transaction in Act 3 ([`src/lib/wallet.ts`](apps/web/src/lib/wallet.ts)) |
+| [`contracts`](contracts) | `hardhat` | `SurvivorRegistry.sol`, its tests, the Ignition deploy, and the template's EVM-window helper ([`scripts/window.ts`](contracts/scripts/window.ts)) |
+
+The generated output, unmodified, is commit [`bc67573`](https://github.com/JoshuaOkumah/qday-live/commit/bc67573) ("scaffold apps/web (fullstack-web) and contracts (hardhat) with create-qorechain-dapp 0.14.0", network preset `testnet`). The full command line wasn't saved; with the CLI's documented flags, it is:
+
+```sh
+npx create-qorechain-dapp@0.14.0 apps/web --template fullstack-web --network testnet
+npx create-qorechain-dapp@0.14.0 contracts --template hardhat --network testnet
+```
+
+A scaffolder doesn't stay in the dependency files, so the hackathon page lists this kit as "Declared" (its FAQ says jurors check it by hand).
 
 ## Run it yourself
 
