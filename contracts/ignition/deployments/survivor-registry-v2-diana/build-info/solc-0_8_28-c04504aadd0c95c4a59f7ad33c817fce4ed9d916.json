@@ -1,0 +1,49 @@
+{
+  "_format": "hh3-sol-build-info-1",
+  "id": "solc-0_8_28-c04504aadd0c95c4a59f7ad33c817fce4ed9d916",
+  "solcVersion": "0.8.28",
+  "solcLongVersion": "0.8.28+commit.7893614a",
+  "compilerType": "solc",
+  "toolVersions": {
+    "hardhat": "3.23.0"
+  },
+  "userSourceNameMap": {
+    "contracts/SurvivorRegistryV2.sol": "project/contracts/SurvivorRegistryV2.sol"
+  },
+  "input": {
+    "language": "Solidity",
+    "settings": {
+      "evmVersion": "cancun",
+      "optimizer": {
+        "enabled": true,
+        "runs": 200
+      },
+      "outputSelection": {
+        "*": {
+          "": [
+            "ast"
+          ],
+          "*": [
+            "abi",
+            "evm.bytecode.linkReferences",
+            "evm.bytecode.object",
+            "evm.bytecode.opcodes",
+            "evm.bytecode.sourceMap",
+            "evm.deployedBytecode.immutableReferences",
+            "evm.deployedBytecode.linkReferences",
+            "evm.deployedBytecode.object",
+            "evm.deployedBytecode.opcodes",
+            "evm.deployedBytecode.sourceMap",
+            "evm.methodIdentifiers"
+          ]
+        }
+      },
+      "remappings": []
+    },
+    "sources": {
+      "project/contracts/SurvivorRegistryV2.sol": {
+        "content": "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.24;\n\n/// @notice QoreChain's PQC precompiles (active on the diana testnet).\ninterface IQorePQC {\n    function pqcVerify(bytes calldata pubkey, bytes calldata signature, bytes calldata message) external view returns (bool valid);\n\n    function pqcKeyStatus(address account) external view returns (bool registered, uint8 algorithmId, bytes memory pubkey);\n}\n\n/// @title SurvivorRegistryV2\n/// @notice Records a Q-Day Live survivor only when the account's own ML-DSA-87 key signed\n///         the record. The contract checks that signature itself, on chain:\n///         1. it reads the account's registered post-quantum key from the pqcKeyStatus\n///            precompile (0x0A02) and requires an ML-DSA-87 key;\n///         2. it rebuilds the signed bytes itself, with domain separation (tag, EVM chain id,\n///            this contract, account, the account's nonce, the native tx hash), in QoreSign's\n///            message-signing-v1 format: \"qorechain-msg-v1|\" + cosmosChainId + \"|\" + message;\n///         3. it calls the pqcVerify precompile (0x0A01) and requires true.\n/// @dev    Anyone may submit (a relayer pays gas), but nobody can record a survivor without\n///         that account's ML-DSA-87 signature. There is no owner and no verifier role.\n///         The native tx hash is what the account signed it sent; this contract does not read\n///         the native lane, so anyone can re-check that tx on Diana's REST API.\ncontract SurvivorRegistryV2 {\n    /// @notice QoreChain PQC precompiles. Fixed: a deployer can't point them elsewhere.\n    address public constant PQC_VERIFY = 0x0000000000000000000000000000000000000a01;\n    address public constant PQC_KEY_STATUS = 0x0000000000000000000000000000000000000a02;\n    /// @notice Algorithm id of ML-DSA-87 (Dilithium-5) in QoreChain's PQC module.\n    uint8 public constant ML_DSA_87 = 1;\n    /// @notice Domain tag at the start of every signed record.\n    string public constant TAG = \"QDAYLIVE-SURVIVOR-V2\";\n    /// @notice QoreSign message-signing-v1 domain (what QoreX's signArbitrary prepends).\n    string public constant MESSAGE_DOMAIN = \"qorechain-msg-v1|\";\n\n    /// @notice Cosmos chain id the wallet signs under (e.g. \"qorechain-diana\").\n    string public cosmosChainId;\n\n    struct Survivor {\n        address account; // 0x form of the same 20-byte account as its qor1 address\n        uint64 nonce; // the account's nonce the signature was made for\n        uint64 recordedAt; // block timestamp\n        uint64 blockNumber;\n        bytes32 pqPubkeyHash; // keccak256 of the ML-DSA-87 key that verified\n    }\n\n    /// @notice Next nonce each account must sign for; bumps on every record (no replay).\n    mapping(address => uint64) public nonces;\n    mapping(bytes32 => Survivor) private survivors;\n    uint256 private _count;\n\n    event SurvivorVerified(\n        address indexed account,\n        bytes32 indexed nativeTxHash,\n        uint64 nonce,\n        uint256 index,\n        bytes32 pqPubkeyHash\n    );\n\n    error EmptyField();\n    error AlreadyRecorded(bytes32 nativeTxHash);\n    error KeyNotRegistered(address account);\n    error NotMlDsa87(uint8 algorithmId);\n    error InvalidSignature();\n    error UnknownSurvivor(bytes32 nativeTxHash);\n\n    constructor(string memory cosmosChainId_) {\n        if (bytes(cosmosChainId_).length == 0) revert EmptyField();\n        cosmosChainId = cosmosChainId_;\n    }\n\n    /// @notice The readable record the account signs for its current nonce (QoreX shows this text).\n    function message(address account, bytes32 nativeTxHash) public view returns (string memory) {\n        return messageAt(account, nativeTxHash, nonces[account]);\n    }\n\n    function messageAt(address account, bytes32 nativeTxHash, uint64 nonce) public view returns (string memory) {\n        return string.concat(\n            TAG,\n            \"|evm-chain:\",\n            _dec(block.chainid),\n            \"|contract:\",\n            _hexAddr(address(this)),\n            \"|account:\",\n            _hexAddr(account),\n            \"|nonce:\",\n            _dec(nonce),\n            \"|native-tx:\",\n            _hexUpper(nativeTxHash)\n        );\n    }\n\n    /// @notice The exact bytes the ML-DSA-87 key signs (QoreSign message-signing-v1).\n    function signBytes(address account, bytes32 nativeTxHash) public view returns (bytes memory) {\n        return bytes.concat(bytes(MESSAGE_DOMAIN), bytes(cosmosChainId), \"|\", bytes(message(account, nativeTxHash)));\n    }\n\n    /// @notice Record `account` as a survivor of native tx `nativeTxHash`. Reverts unless\n    ///         `signature` is the account's own ML-DSA-87 signature over {signBytes}.\n    function recordSurvivor(address account, bytes32 nativeTxHash, bytes calldata signature) external {\n        if (account == address(0) || nativeTxHash == bytes32(0) || signature.length == 0) revert EmptyField();\n        if (survivors[nativeTxHash].recordedAt != 0) revert AlreadyRecorded(nativeTxHash);\n\n        (bool registered, uint8 algorithmId, bytes memory pubkey) = IQorePQC(PQC_KEY_STATUS).pqcKeyStatus(account);\n        if (!registered) revert KeyNotRegistered(account);\n        if (algorithmId != ML_DSA_87) revert NotMlDsa87(algorithmId);\n\n        if (!IQorePQC(PQC_VERIFY).pqcVerify(pubkey, signature, signBytes(account, nativeTxHash))) revert InvalidSignature();\n\n        uint64 nonce = nonces[account];\n        bytes32 pkHash = keccak256(pubkey);\n        survivors[nativeTxHash] = Survivor({\n            account: account,\n            nonce: nonce,\n            recordedAt: uint64(block.timestamp),\n            blockNumber: uint64(block.number),\n            pqPubkeyHash: pkHash\n        });\n        unchecked {\n            nonces[account] = nonce + 1;\n            _count += 1;\n        }\n        emit SurvivorVerified(account, nativeTxHash, nonce, _count, pkHash);\n    }\n\n    function isRecorded(bytes32 nativeTxHash) external view returns (bool) {\n        return survivors[nativeTxHash].recordedAt != 0;\n    }\n\n    function getSurvivor(bytes32 nativeTxHash) external view returns (Survivor memory) {\n        Survivor memory s = survivors[nativeTxHash];\n        if (s.recordedAt == 0) revert UnknownSurvivor(nativeTxHash);\n        return s;\n    }\n\n    function count() external view returns (uint256) {\n        return _count;\n    }\n\n    // ---- formatting -------------------------------------------------------------------\n\n    bytes16 private constant LOWER = \"0123456789abcdef\";\n    bytes16 private constant UPPER = \"0123456789ABCDEF\";\n\n    function _dec(uint256 v) private pure returns (string memory) {\n        if (v == 0) return \"0\";\n        uint256 len;\n        for (uint256 t = v; t != 0; t /= 10) len++;\n        bytes memory out = new bytes(len);\n        for (; v != 0; v /= 10) out[--len] = bytes1(uint8(48 + (v % 10)));\n        return string(out);\n    }\n\n    /// @dev \"0x\" + 40 lowercase hex digits.\n    function _hexAddr(address a) private pure returns (string memory) {\n        bytes20 b = bytes20(a);\n        bytes memory out = new bytes(42);\n        out[0] = \"0\";\n        out[1] = \"x\";\n        for (uint256 i = 0; i < 20; i++) {\n            out[2 + i * 2] = LOWER[uint8(b[i]) >> 4];\n            out[3 + i * 2] = LOWER[uint8(b[i]) & 0x0f];\n        }\n        return string(out);\n    }\n\n    /// @dev 64 uppercase hex digits, no prefix (how native tx hashes are written).\n    function _hexUpper(bytes32 h) private pure returns (string memory) {\n        bytes memory out = new bytes(64);\n        for (uint256 i = 0; i < 32; i++) {\n            out[i * 2] = UPPER[uint8(h[i]) >> 4];\n            out[i * 2 + 1] = UPPER[uint8(h[i]) & 0x0f];\n        }\n        return string(out);\n    }\n}\n"
+      }
+    }
+  }
+}
