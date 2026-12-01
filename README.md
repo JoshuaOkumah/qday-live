@@ -6,6 +6,8 @@
 
 **Watch a crypto wallet get broken. Then watch QoreChain stop the thief. Then protect your own wallet in one click.**
 
+Q-Day Live doesn't just describe the takeover risk: Diana accepted a real takeover in a recorded control run ([`A2E3C34E6B7EC30641985ACE2C629A156019323245E9EB7396B77FF1B2D81E07`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/A2E3C34E6B7EC30641985ACE2C629A156019323245E9EB7396B77FF1B2D81E07)) and refused the same move on a protected account (code 234).
+
 **Live: [https://qday-live.vercel.app](https://qday-live.vercel.app)** · about 2 minutes · Acts 1 and 2 need no wallet
 
 **Demo video (2:32): [https://youtu.be/BOPaZ8oQlkQ](https://youtu.be/BOPaZ8oQlkQ)**
@@ -16,19 +18,29 @@ QoreChain "Build Before Q-Day" hackathon · **Quantum Pass** track · built by J
 
 ## On-chain evidence at a glance
 
-Diana testnet (`qorechain-diana`, EVM chain id 9800). Native transactions link to Diana's public REST API. No verified Diana EVM explorer is listed, so EVM hashes link to the deployment record or the evidence doc; check them with `eth_getTransactionReceipt` on `https://evm-testnet.qore.host`.
+Diana testnet (`qorechain-diana`, EVM chain id 9800). Native transactions and accounts link to Diana's public REST API. No working Diana EVM explorer page was found for these hashes, so EVM items come with an RPC read command below the table.
 
 | What | Full hash / address |
 |---|---|
 | **Act 3 · hybrid-signed self-transfer** (ML-DSA-87 + classic, signed in QoreX), block 10858954 | [`F699BE1BF3104956D8F2792A82EAD4E9F4E9F97AC7B7FD5DAEEC760C5B660EDD`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/F699BE1BF3104956D8F2792A82EAD4E9F4E9F97AC7B7FD5DAEEC760C5B660EDD) |
-| **SurvivorRegistry** on Diana EVM (chain id 9800) | [`0x5052F70e70b69B88906A9C3870c0b5B06E87f29a`](contracts/ignition/deployments/chain-9800/deployed_addresses.json) |
-| SurvivorRegistry deploy tx (EVM, block 10857956) | [`0x8c9865dfed401fafab6abb7b3562060dac7f949bcb10fd33da48b3d65d990fc5`](contracts/ignition/deployments/chain-9800/journal.jsonl) |
-| Survivor record for the Act 3 tx (EVM, block 10858961) | [`0x5e305a5fcbf6a65785db2a01f89b0f035a22d908304b0836000444a2129af8b5`](docs/onchain-evidence.md#first-real-qorex-run-27-nov-2026-live-site) |
+| **SurvivorRegistry** on Diana EVM (chain id 9800) | `0x5052F70e70b69B88906A9C3870c0b5B06E87f29a` (RPC: `eth_getCode`, below) |
+| SurvivorRegistry deploy tx (EVM, block 10857956) | `0x8c9865dfed401fafab6abb7b3562060dac7f949bcb10fd33da48b3d65d990fc5` (RPC: receipt, below) |
+| Survivor record for the Act 3 tx (EVM, block 10858961) | `0x5e305a5fcbf6a65785db2a01f89b0f035a22d908304b0836000444a2129af8b5` (RPC: receipt, below) |
 | **Act 2 · takeover accepted** on an account with no PQC key (recorded control run, code 0), block 10947277 | [`A2E3C34E6B7EC30641985ACE2C629A156019323245E9EB7396B77FF1B2D81E07`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/A2E3C34E6B7EC30641985ACE2C629A156019323245E9EB7396B77FF1B2D81E07) |
-| **Act 2 · key swap refused** on a keyed account (code 234, codespace `pqc`; refused before any block, so there is no chain page) | [`AE88CD062CD174B635DFB42C1EAEE5D916763CF3368E749A4465C090A7A179EE`](docs/onchain-evidence.md#readme-screenshot-run-29-nov-2026-151153-utc) |
+| **Act 2 · key swap refused** on a keyed account (code 234, codespace `pqc`; refused before any block, so there is no chain record) | [`AE88CD062CD174B635DFB42C1EAEE5D916763CF3368E749A4465C090A7A179EE`](docs/evidence/act2-swap-refused-run.json) (saved reply) |
+
+EVM read commands (any machine with `curl`):
+
+```sh
+# SurvivorRegistry has code
+curl -s -X POST https://evm-testnet.qore.host -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"eth_getCode","params":["0x5052F70e70b69B88906A9C3870c0b5B06E87f29a","latest"]}'
+# deploy tx receipt: status 0x1, contractAddress 0x5052…
+curl -s -X POST https://evm-testnet.qore.host -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"eth_getTransactionReceipt","params":["0x8c9865dfed401fafab6abb7b3562060dac7f949bcb10fd33da48b3d65d990fc5"]}'
+# survivor record receipt: status 0x1, to 0x5052…
+curl -s -X POST https://evm-testnet.qore.host -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"eth_getTransactionReceipt","params":["0x5e305a5fcbf6a65785db2a01f89b0f035a22d908304b0836000444a2129af8b5"]}'
+```
 
 Every live Act 2 run sends a new transaction, so every refusal has its own hash. The proof table below and the app's recorded fallback use an earlier run, [`C7B6539C4FDDF71C35F1D853402F8C94AB66F2F7689D041EC11AD4A044E9F861`](docs/evidence/act2-takeover-refused-run.json) (29 Nov, 04:26 UTC); the screenshot is a later live run, `AE88CD06…` (29 Nov, 15:11 UTC). Both are real, with the same code 234 refusal, and both are in [docs/onchain-evidence.md](docs/onchain-evidence.md).
-
 
 ### Check our evidence yourself
 
@@ -122,16 +134,16 @@ The six Act 3 checks: in a block with code 0 · ML-DSA-87 layer present · verif
 
 | What | Value |
 |---|---|
-| **SurvivorRegistry** contract | `0x5052F70e70b69B88906A9C3870c0b5B06E87f29a` |
-| Contract deploy tx (EVM) | `0x8c9865dfed401fafab6abb7b3562060dac7f949bcb10fd33da48b3d65d990fc5` |
-| Deployer = verifier (server) | `qor1weadd6hmg9ckkjqrrd5ccva5lvszh35qcj9ech` · `0x767Ad6EaFB41716b48031b698C33b4Fb202Bc680` |
+| **SurvivorRegistry** contract | `0x5052F70e70b69B88906A9C3870c0b5B06E87f29a` (RPC: `eth_getCode`, [commands above](#on-chain-evidence-at-a-glance)) |
+| Contract deploy tx (EVM) | `0x8c9865dfed401fafab6abb7b3562060dac7f949bcb10fd33da48b3d65d990fc5` (RPC: receipt, [commands above](#on-chain-evidence-at-a-glance)) |
+| Deployer = verifier (server) | [`qor1weadd6hmg9ckkjqrrd5ccva5lvszh35qcj9ech`](https://api-testnet.qore.host/qorechain/pqc/v1/account/qor1weadd6hmg9ckkjqrrd5ccva5lvszh35qcj9ech) · `0x767Ad6EaFB41716b48031b698C33b4Fb202Bc680` (same key; RPC: `eth_getTransactionCount`) |
 | **Hybrid-signed tx via QoreX** (Act 3, first real visitor run) | [`F699BE1BF3104956D8F2792A82EAD4E9F4E9F97AC7B7FD5DAEEC760C5B660EDD`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/F699BE1BF3104956D8F2792A82EAD4E9F4E9F97AC7B7FD5DAEEC760C5B660EDD): tier `pqc`, ML-DSA-87 verified |
-| Its survivor record (EVM) | `0x5e305a5fcbf6a65785db2a01f89b0f035a22d908304b0836000444a2129af8b5` |
+| Its survivor record (EVM) | `0x5e305a5fcbf6a65785db2a01f89b0f035a22d908304b0836000444a2129af8b5` (RPC: receipt, [commands above](#on-chain-evidence-at-a-glance)) |
 | EVM window the server opened just before recording (hybrid) | [`A560A3A82A9549250E7E86D4D14848AD36B5684E303E7CD20E11D0BD02071DF3`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/A560A3A82A9549250E7E86D4D14848AD36B5684E303E7CD20E11D0BD02071DF3) |
-| Act 2 demo account (ML-DSA-87 registered) | `qor1zd093y0y6lglcv05pvrfxcvjp7zc58xzl9yf0s` ([PQC key](https://api-testnet.qore.host/qorechain/pqc/v1/account/qor1zd093y0y6lglcv05pvrfxcvjp7zc58xzl9yf0s)) |
-| Act 2 takeover attempt on the protected account (classic-signed key swap) | `code 234 · codespace pqc · PQC key maintenance from a keyed account needs the hybrid signature` · txhash `C7B6539C4FDDF71C35F1D853402F8C94AB66F2F7689D041EC11AD4A044E9F861` (refused before any block; [run](docs/evidence/act2-takeover-refused-run.json)) |
-| Act 2 classic-only transfer, Diana's answer | `code 20 · codespace pqc · hybrid PQC signature required` · txhash `E5B544E4A1200D966DBC25B40DC40416BFD7617FFA159495618B125988431A22` (refused before any block) |
-| Act 2 control group: thief registers their own key with the classic key only | [`A2E3C34E6B7EC30641985ACE2C629A156019323245E9EB7396B77FF1B2D81E07`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/A2E3C34E6B7EC30641985ACE2C629A156019323245E9EB7396B77FF1B2D81E07) on `qor1atnfqsjwtdyegjqe4dnuu3k39qdrztmr2lurjt` (code 0); the owner is then refused (codes 20, 234). [Full run](docs/evidence/act2-control-run.json) |
+| Act 2 demo account (ML-DSA-87 registered) | [`qor1zd093y0y6lglcv05pvrfxcvjp7zc58xzl9yf0s`](https://api-testnet.qore.host/qorechain/pqc/v1/account/qor1zd093y0y6lglcv05pvrfxcvjp7zc58xzl9yf0s) |
+| Act 2 takeover attempt on the protected account (classic-signed key swap) | `code 234 · codespace pqc · PQC key maintenance from a keyed account needs the hybrid signature` · txhash [`C7B6539C4FDDF71C35F1D853402F8C94AB66F2F7689D041EC11AD4A044E9F861`](docs/evidence/act2-takeover-refused-run.json) (refused before any block; link is the saved reply) |
+| Act 2 classic-only transfer, Diana's answer | `code 20 · codespace pqc · hybrid PQC signature required` · txhash [`E5B544E4A1200D966DBC25B40DC40416BFD7617FFA159495618B125988431A22`](docs/onchain-evidence.md#first-live-act-2-attack-27-nov-2026-1456-utc) (refused before any block; link is the saved reply) |
+| Act 2 control group: thief registers their own key with the classic key only | [`A2E3C34E6B7EC30641985ACE2C629A156019323245E9EB7396B77FF1B2D81E07`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/A2E3C34E6B7EC30641985ACE2C629A156019323245E9EB7396B77FF1B2D81E07) on [`qor1atnfqsjwtdyegjqe4dnuu3k39qdrztmr2lurjt`](https://api-testnet.qore.host/qorechain/pqc/v1/account/qor1atnfqsjwtdyegjqe4dnuu3k39qdrztmr2lurjt) (code 0); the owner is then refused (codes 20, 234). [Full run](docs/evidence/act2-control-run.json) |
 
 Every hash, address and verbatim response, with how each was produced: **[docs/onchain-evidence.md](docs/onchain-evidence.md)**.
 
