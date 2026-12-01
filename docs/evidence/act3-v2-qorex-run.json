@@ -1,0 +1,37 @@
+{
+  "note": "Act 3 with SurvivorRegistryV2, first real run on https://qday-live.vercel.app with QoreX (Play Store build), 1 Dec 2026. The visitor sent a hybrid-signed self-transfer in QoreX, then signed the V2 survivor record with their ML-DSA-87 key (QoreX signArbitrary, QoreSign message-signing-v1). The server relayed it and paid gas; SurvivorRegistryV2 read the visitor's registered key from the pqcKeyStatus precompile (0x0A02) and verified the signature with pqcVerify (0x0A01) on chain. Every value below was read back from Diana's REST API and EVM RPC after the run. The contract address, deploy tx and deploy block come from contracts/ignition/deployments/survivor-registry-v2-diana.",
+  "network": {
+    "name": "diana testnet",
+    "chainId": "qorechain-diana",
+    "rest": "https://api-testnet.qore.host",
+    "evmChainId": 9800,
+    "evmRpc": "https://evm-testnet.qore.host"
+  },
+  "deployWindowTx": "A7B638452192235B0C5EED53EB34604A727A6B7C150B8745B61CDAEBAD220EBC",
+  "visitor": {
+    "qorAddress": "qor1kyak37z3h37cyykll34a28hnr59p0eqcjmpuj3",
+    "evmAddress": "0xB13B68f851Bc7d8212dFfC6bd51eF31D0A17E418"
+  },
+  "hybridTx": {
+    "txhash": "3B465CBFCACAB2A9A425B2A8B050F8A589EC854FD606A6FB0F2B6236BF4ACE08",
+    "height": 11108287,
+    "memo": "QDAYLIVE v1 d90e425dd7219cba",
+    "tier": "pqc"
+  },
+  "v1Record": {
+    "evmTxHash": "0x1192775f73f9f1da7a785cad72295ce6b359e105db62f54bc835f2656a0818fa"
+  },
+  "v2Record": {
+    "evmTxHash": "0x054a53726925660500257ec8d946cbba3e7a3ff463eb1ab7c0e04667df69a33b",
+    "blockNumber": 11108312,
+    "relayer": "0x767Ad6EaFB41716b48031b698C33b4Fb202Bc680",
+    "event": {
+      "name": "SurvivorVerified",
+      "account": "0xB13B68f851Bc7d8212dFfC6bd51eF31D0A17E418",
+      "nativeTxHash": "0x3b465cbfcacab2a9a425b2a8b050f8a589ec854fd606a6fb0f2b6236bf4ace08",
+      "nonce": 0,
+      "index": 1,
+      "pqPubkeyHash": "0x55e2482b3c1d3a73503e317cc78820c598121132196ea9ca7d5991bb077248a9"
+    }
+  }
+}

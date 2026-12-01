@@ -86,3 +86,17 @@ test("allPassed needs every check and the tamper control", () => {
   assert.equal(allPassed({ checks: [c("PASS")], control: c("FAIL") }), false);
   assert.equal(allPassed({ checks: [c("PASS"), c("UNCHECKED")], control: c("PASS") }), false);
 });
+
+test("V2 expected values load from the V2 run record and V2's own Ignition deployment", async () => {
+  const { loadExpectedV2 } = await import("../src/evidence/v2.js");
+  const e = await loadExpectedV2(root);
+  assert.match(e.contract.address, /^0x[0-9a-fA-F]{40}$/);
+  assert.match(e.contract.deployTx, /^0x[0-9a-f]{64}$/);
+  assert.match(e.contract.deployedBytecode, /^0x[0-9a-f]+$/);
+  assert.match(e.run.recordTx, /^0x[0-9a-f]{64}$/);
+  assert.match(e.run.hybridTx, /^[0-9A-F]{64}$/);
+  assert.ok(e.run.recordBlock > e.contract.deployBlock && e.run.recordBlock > e.run.hybridHeight);
+  // V1's record is a separate deployment and stays untouched.
+  const v1 = await loadExpected(root);
+  assert.notEqual(e.contract.address.toLowerCase(), v1.registry.address.toLowerCase());
+});

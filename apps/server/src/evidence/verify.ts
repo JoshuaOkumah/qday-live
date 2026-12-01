@@ -148,14 +148,19 @@ async function rest(d: Deps, base: string, path: string): Promise<{ status: numb
   return { status: res.status, body: await res.json().catch(() => null) };
 }
 
+/** POST with a short retry on 503/429: Diana's public EVM RPC rate-limits bursts ("too many concurrent requests"). */
+export async function postWithRetry(f: typeof fetch, url: string, body: string, tries = 4): Promise<Response> {
+  for (let i = 0; ; i++) {
+    const res = await f(url, { method: "POST", headers: { "content-type": "application/json" }, body });
+    if ((res.status !== 503 && res.status !== 429) || i >= tries - 1) return res;
+    await new Promise((r) => setTimeout(r, 750 * (i + 1)));
+  }
+}
+
 async function rpc(d: Deps, url: string, method: string, params: unknown[]): Promise<any> {
   let res: Response;
   try {
-    res = await d.fetch(url, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-    });
+    res = await postWithRetry(d.fetch, url, JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }));
   } catch (e) {
     throw new UnreachableError(`Diana EVM RPC ${url} did not answer (${(e as Error).message})`);
   }
