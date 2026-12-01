@@ -38,27 +38,56 @@ No wallet, no keys, no `.env`: the checker only reads Diana's public REST API an
 git clone https://github.com/JoshuaOkumah/qday-live && cd qday-live && npm ci && npm run verify:evidence
 ```
 
-Sample output (30 Nov 2026, shortened):
+Real output, run on 2026-12-01 (11:29 UTC):
 
 ```
+Q-Day Live · evidence check (read-only)
+network: qorechain-diana · REST https://api-testnet.qore.host · EVM https://evm-testnet.qore.host (chain id 9800)
+expected values: docs/evidence/*.json and contracts/ignition/deployments/chain-9800
+
 PASS     1   Act 3 hybrid tx F699BE1B…0EDD (QoreSign inspectTransaction)
-             ✓ code 0 · ✓ in block 10858954 · ✓ ML-DSA-87 layer present · ✓ verified · ✓ tier pqc
+             ✓ code 0
+             ✓ in block 10858954
+             ✓ ML-DSA-87 layer present
+             ✓ algorithm ML-DSA-87
+             ✓ layer verified against the signer's registered key
+             ✓ tier pqc
+             ✓ signer qor1kyak37z3h37cyykll34a28hnr59p0eqcjmpuj3
 PASS     2   SurvivorRegistry 0x5052F70e70b69B88906A9C3870c0b5B06E87f29a
              ✓ contract code exists (2269 bytes, eth_getCode)
-PASS     3a  deploy tx 0x8c9865…0fc5           ✓ status success · ✓ block 10857956
-PASS     3b  survivor record tx 0x5e305a…f8b5  ✓ status success · ✓ block 10858961
-PASS     4   Act 2 takeover A2E3C34E…1E07
-             ✓ code 0 · ✓ in block 10947277 · ✓ MsgRegisterPQCKeyV2 · ✓ signed classic-only
+PASS     3a  deploy tx 0x8c9865…0fc5
+             ✓ receipt found
+             ✓ status success
+             ✓ block 10857956
+             ✓ created the SurvivorRegistry address
+PASS     3b  survivor record tx 0x5e305a…f8b5
+             ✓ receipt found
+             ✓ status success
+             ✓ block 10858961
+             ✓ sent to SurvivorRegistry
+PASS     4   Act 2 takeover A2E3C34E…1E07 on qor1atnfqsjwtdyegjqe4dnuu3k39qdrztmr2lurjt
+             ✓ found on Diana
+             ✓ code 0 (accepted)
+             ✓ in block 10947277
+             ✓ MsgRegisterPQCKeyV2
+             ✓ signed classic-only (one secp256k1 signature, no ML-DSA-87 layer)
+             ✓ account qor1atnfqsjwtdyegjqe4dnuu3k39qdrztmr2lurjt
              ✓ registered key is the thief's (starts c1848676ab928bff, as recorded)
 RECORDED 5   Act 2 key swap refused AE88CD06…79EE
              RECORDED · refused before any block, code 234, see docs/evidence/act2-swap-refused-run.json
+             ✓ saved reply: code 234
+             ✓ codespace pqc
+             ✓ height 0 (refused at CheckTx)
+             "account qor1zd093y0y6lglcv05pvrfxcvjp7zc58xzl9yf0s has a registered PQC key; register and migrate need its hybrid signature: PQC key maintenance from a keyed account needs the hybrid signature"
 PASS     6   demo account qor1zd093y0y6lglcv05pvrfxcvjp7zc58xzl9yf0s
              ✓ ML-DSA-87 key registered now (live)
+             ✓ algorithm ML-DSA-87
+             key type hybrid · proof of possession proven
 
 PASS     control control: one byte of the Act 3 ML-DSA-87 signature flipped in memory
              control: tampered signature rejected ✓ (invalid_signature)
 
-ALL CHECKS PASSED · 8/8
+ALL CHECKS PASSED · 8/8 · checked 2026-12-01T11:29:13.614Z
 ```
 
 It also runs daily in the [Live check](.github/workflows/live-check.yml) workflow.
