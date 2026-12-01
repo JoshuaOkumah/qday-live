@@ -26,6 +26,7 @@ export type WalletIssue =
   | { kind: "declined" }
   | { kind: "pqc-key-missing"; detail: string }
   | { kind: "tx-failed"; code: number; txHash: string }
+  | { kind: "no-message-signing" }
   | { kind: "unknown"; detail: string };
 
 export class WalletError extends Error {
@@ -104,4 +105,28 @@ export async function sendProtectedTx(address: string, memo: string): Promise<Qo
   }
   if (result.code !== 0) throw new WalletError({ kind: "tx-failed", code: result.code, txHash: result.txHash });
   return result;
+}
+
+/**
+ * Sign the V2 survivor record with the account's ML-DSA-87 key (QoreX signArbitrary, QoreSign
+ * message-signing-v1: QoreX signs "qorechain-msg-v1|" + chainId + "|" + message and shows the
+ * whole message first). Returns the base64 ML-DSA-87 signature. The contract, not this page,
+ * decides whether it is valid.
+ */
+export async function signSurvivorRecord(address: string, message: string): Promise<string> {
+  const native = getQorexNative();
+  if (!native) throw new WalletError({ kind: "not-installed" });
+  if (!hasCapability(native, "signArbitrary")) throw new WalletError({ kind: "no-message-signing" });
+  let out: unknown;
+  try {
+    out = await (native.signArbitrary as unknown as (c: string, s: string, d: string) => Promise<unknown>)(CHAIN_ID, address, message);
+  } catch (e) {
+    const issue = classify(e);
+    throw new WalletError(issue.kind === "unknown" && /not yet supported/i.test(issue.detail ?? "") ? { kind: "no-message-signing" } : issue);
+  }
+  const pq = (out as { pq?: { algorithmId?: number; signature?: string } } | null)?.pq;
+  if (!pq?.signature || (pq.algorithmId !== undefined && pq.algorithmId !== 1)) {
+    throw new WalletError({ kind: "unknown", detail: "QoreX returned no ML-DSA-87 signature for the message" });
+  }
+  return pq.signature;
 }

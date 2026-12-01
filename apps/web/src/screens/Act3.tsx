@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { getQorexNative } from "@qorechain/qorex-types";
 import { Dialogue } from "../components/Dialogue.js";
 import { SurvivorCard } from "../components/SurvivorCard.js";
+import { SurvivorV2 } from "../components/SurvivorV2.js";
 import { WalletCheck } from "../components/WalletCheck.js";
 import { SurvivorCount } from "../components/SurvivorCount.js";
 import { PixelIcon } from "../components/PixelIcon.js";
@@ -100,6 +101,11 @@ function issueCopy(issue: Issue): { title: string; lines: string[] } {
         : issue.code === "server-unreachable"
           ? { title: "Our server is waking up", lines: ["Free servers sleep. Wait a moment and try again. Your transaction, if you sent one, is safe on the chain."] }
           : { title: "Couldn't check the transaction", lines: [issue.detail] };
+    case "no-message-signing":
+      return {
+        title: "This QoreX can't sign messages yet",
+        lines: ["Your QoreX build doesn't offer message signing (signArbitrary), so the V2 record can't be signed. Your protection and the V1 record above still stand."],
+      };
     case "unknown":
       return { title: "Wallet error", lines: [issue.detail] };
   }
@@ -508,6 +514,7 @@ export function Act3({
           {/* A failing check is never hidden behind a toggle. */}
           {verify && !verify.protected && <ChecksPanel verify={verify} />}
           {verify?.protected && survivor && <RecordPanel survivor={survivor} registry={verify.registry} onRetry={doRetryRecording} recorded={replaying} />}
+          {verify?.protected && survivor && session && address && !replaying && <SurvivorV2 sessionId={session.sessionId} address={address} />}
         </div>
       </div>
 

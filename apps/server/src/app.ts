@@ -3,6 +3,7 @@ import cors from "cors";
 import { rateLimit } from "express-rate-limit";
 import { Act2Error, type Act2Service } from "./act2/service.js";
 import { Act3Error, type Act3Service } from "./act3/service.js";
+import { V2Error, type V2Service } from "./act3/v2.js";
 import type { SurvivorStatsSource } from "./act3/stats.js";
 import { WalletCheckError, type WalletChecker } from "./wallet/check.js";
 
@@ -12,6 +13,8 @@ export interface AppDeps {
   /** Max Act 2 attacks per visitor per minute. */
   act2PerMinute?: number;
   act3?: Act3Service;
+  /** V2: relay the survivor's own ML-DSA-87 signature to SurvivorRegistryV2 (off unless configured). */
+  v2?: V2Service;
   stats?: SurvivorStatsSource;
   act3PerMinute?: number;
   wallet?: WalletChecker;
@@ -103,6 +106,21 @@ export function createApp(deps: AppDeps = {}): Express {
   app.post("/api/act3/verify", act3Limit, act3((s, req) => s.verify(req.body?.sessionId, req.body?.txHash)));
   app.get("/api/act3/survivor/:txHash", act3((s, req) => s.survivor(String(req.params.txHash))));
   app.post("/api/act3/survivor/:txHash/retry", act3Limit, act3((s, req) => s.retry(String(req.params.txHash))));
+
+  // V2 (feature flag): the contract checks the survivor's own ML-DSA-87 signature; the server only relays.
+  const V2_STATUS: Record<V2Error["code"], number> = { "not-configured": 503, "session-expired": 410, "not-protected": 409, busy: 409, "bad-request": 400 };
+  const v2 = (fn: (s: V2Service, req: Request) => unknown) => async (req: Request, res: Response, next: NextFunction) => {
+    if (!deps.v2?.configured) return res.status(503).json({ error: "not-configured", message: "V2 is not set up on this server" });
+    try {
+      res.json(await fn(deps.v2, req));
+    } catch (e) {
+      if (e instanceof V2Error) return res.status(V2_STATUS[e.code]).json({ error: e.code, message: e.message });
+      next(e);
+    }
+  };
+  app.get("/api/act3/v2", (_req, res) => res.json({ configured: !!deps.v2?.configured, contract: deps.v2?.contract ?? null }));
+  app.post("/api/act3/v2/prepare", act3Limit, v2((s, req) => s.prepare(req.body?.sessionId)));
+  app.post("/api/act3/v2/record", act3Limit, v2((s, req) => s.record(req.body?.sessionId, req.body?.pqSignature)));
   // Counter from the chain (SurvivorRegistry events). Never invented: no stats source = 503.
   app.get("/api/survivors", async (_req, res) => {
     if (!deps.stats) return res.status(503).json({ error: "not-configured", message: "survivor counter is not set up on this server" });

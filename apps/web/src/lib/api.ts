@@ -273,3 +273,57 @@ export async function checkWallet(address: string): Promise<WalletCheck> {
     throw new WalletCheckError("internal", String(e));
   }
 }
+
+// ---- Act 3, V2: the contract checks the survivor's own ML-DSA-87 signature ----------
+
+export interface V2Status {
+  configured: boolean;
+  contract: string | null;
+}
+
+export interface V2Prepared {
+  contract: string;
+  chainId: string;
+  account: string;
+  qorAddress: string;
+  nativeTxHash: string;
+  /** The text to sign, read from the contract itself. */
+  message: string;
+}
+
+export type V2Outcome =
+  | {
+      status: "recorded";
+      contract: string;
+      evmTxHash: string;
+      blockNumber: string;
+      event: { account: string; nativeTxHash: string; nonce: string; index: string; pqPubkeyHash: string };
+      windowTxHash?: string;
+    }
+  | { status: "already-recorded"; contract: string }
+  | { status: "refused"; contract: string; error: string; args: string[] };
+
+/** Whether this server relays V2 records. Never throws: unknown = off. */
+export async function getV2Status(): Promise<V2Status> {
+  try {
+    return await request<V2Status>("/api/act3/v2", undefined, 20_000);
+  } catch {
+    return { configured: false, contract: null };
+  }
+}
+
+export async function prepareV2(sessionId: string): Promise<V2Prepared> {
+  return request<V2Prepared>("/api/act3/v2/prepare", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ sessionId }),
+  });
+}
+
+export async function recordV2(sessionId: string, pqSignature: string): Promise<V2Outcome> {
+  return request<V2Outcome>(
+    "/api/act3/v2/record",
+    { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sessionId, pqSignature }) },
+    150_000,
+  );
+}

@@ -23,6 +23,8 @@ export interface Act3Config {
   registryFromBlock: bigint;
   /** Optional JSON file of verified survivors. */
   survivorsFile?: string;
+  /** SurvivorRegistryV2 address. Feature flag: unset = V2 off (V1 stays the live path). */
+  registryV2?: string;
 }
 
 export interface Act2Config {
@@ -90,6 +92,8 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
       windowTxs: Number(env("VERIFIER_WINDOW_TXS", source) ?? 5),
       survivorsFile: env("SURVIVORS_FILE", source),
       registryFromBlock: BigInt(env("SURVIVOR_REGISTRY_FROM_BLOCK", source) ?? 0),
+      /** Feature flag: set to turn on V2 (the contract checks the survivor's own ML-DSA-87 signature). Unset = off. */
+      registryV2: env("SURVIVOR_REGISTRY_V2_ADDRESS", source),
     },
     act2: {
       demoPrivateKey,
