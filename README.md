@@ -174,15 +174,50 @@ npx create-qorechain-dapp@0.14.0 contracts --template hardhat --network testnet
 
 A scaffolder doesn't stay in the dependency files, so the hackathon page lists this kit as "Declared" (its FAQ says jurors check it by hand).
 
+## Use it as a tool
+
+The wallet check also runs from the terminal or CI: read-only, keyless, no server needed (it asks Diana's public REST API directly), with the same verdict wording as the web app (shared code in [`packages/wallet-check`](packages/wallet-check)).
+
+```sh
+npm run check:wallets -- qor1… qor1…          # one line per account, then a summary
+npm run check:wallets -- --file accounts.txt   # one address per line
+npm run check:wallets -- --json qor1…          # for scripts
+```
+
+Exit code **1 if any account is at risk**, so it can gate CI or a daily job: see [docs/ci-wallet-check.md](docs/ci-wallet-check.md) for a ready-to-copy GitHub Actions workflow.
+
+Real run on Diana (1 Dec 2026), the Act 2 accounts and the first Act 3 wallet:
+
+```
+PROTECTED   qor1zd093y0y6lglcv05pvrfxcvjp7zc58xzl9yf0s
+            protected: this account has its own second lock (ML-DSA-87).
+            key since block 10855188 · proof of possession proven
+PROTECTED   qor1atnfqsjwtdyegjqe4dnuu3k39qdrztmr2lurjt
+            protected: this account has its own second lock (ML-DSA-87).
+            key since block 10947277 · proof of possession proven
+UNKNOWN     qor1h6u2uq48rc0xk4tamxp89sk5u64vp0cg5hdksv
+            unknown: Diana has no record of this address, so there’s nothing to judge yet.
+PROTECTED   qor1kyak37z3h37cyykll34a28hnr59p0eqcjmpuj3
+            protected: this account has its own second lock (ML-DSA-87).
+            key since block 10842706 · proof of possession proven
+
+4 checked · 3 protected · 0 at risk · 0 not signed yet · 1 unknown · 0 not checked
+note: Diana can’t say whose key it is. If you registered it with QoreX, it’s yours; if not, someone else may have registered first.
+exit 0: nothing at risk
+```
+
+The second account shows why that note is always printed: it is Act 2's control account, and the key it reads as "protected" is **the thief's**, registered with the stolen classic key in the recorded takeover. A registered key means the race is over, not that you won it.
+
 ## Run it yourself
 
 Needs Node 20.11+.
 
 ```sh
 npm install
-npm test                 # ecc-lab (25) + server (53) + survivor-card (14) unit tests
+npm test                 # ecc-lab (25) + wallet-check CLI (9) + server (53) + survivor-card (14) unit tests
+npm run check:wallets -- qor1…   # read-only wallet check from the terminal (exit 1 if any account is at risk)
 npm run verify:evidence  # read-only re-check of the on-chain evidence on Diana (no keys needed)
-npm run test:contracts   # SurvivorRegistry (Hardhat, simulated network)
+npm run test:contracts   # SurvivorRegistry V1 + V2 (Hardhat, mock precompiles) and V2 read-only against Diana's real precompiles
 npm run test:e2e         # Playwright + axe on laptop and phone sizes (50)
 npm run test:live        # short check of the live site, API and Diana (also runs daily in GitHub Actions)
 npm run dev              # web on http://localhost:5173

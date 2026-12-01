@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { checkWallet, WalletCheckError, type RawReply, type WalletCheck as Result } from "../lib/api.js";
+import { FIX_NOTE, VERDICT, verdictOf, WHOSE_KEY_NOTE } from "@qday/wallet-check/verdict";
 import { Term } from "./Term.js";
 import { Button, EvidenceBox, Panel, Pill, PixelSpinner } from "./ui.js";
 
@@ -19,30 +20,8 @@ const short = (a: string) => `${a.slice(0, 10)}…${a.slice(-4)}`;
 
 /** The query parameter that makes a check shareable: ?a=qor1… */
 export const ADDRESS_PARAM = "a";
-
-export type Verdict = "protected" | "at-risk" | "not-signed" | "unknown";
-
-/** One plain verdict, worded only from what Diana returned. */
-export function verdictOf(r: Pick<Result, "pqcKey" | "publicKey">): Verdict {
-  if (r.pqcKey.registered) return "protected";
-  if (r.publicKey.exposed) return "at-risk";
-  return r.publicKey.accountOnChain ? "not-signed" : "unknown";
-}
-
-const VERDICT: Record<Verdict, { word: string; text: string; tone: string }> = {
-  protected: { word: "protected:", text: "this account has its own second lock (ML-DSA-87).", tone: "lime" },
-  "at-risk": {
-    word: "at risk:",
-    text: "anyone holding this account’s classic key could register their own second lock and take it over.",
-    tone: "orange",
-  },
-  "not-signed": {
-    word: "not signed yet:",
-    text: "this account exists on Diana but has never signed a transaction, so its public key isn’t on chain and no second lock is registered.",
-    tone: "muted",
-  },
-  unknown: { word: "unknown:", text: "Diana has no record of this address, so there’s nothing to judge yet.", tone: "muted" },
-};
+export { verdictOf };
+export type { Verdict } from "@qday/wallet-check/verdict";
 
 /** Keep hyphenated terms like ML-DSA-87 on one line. */
 function noBreakTerms(text: string) {
@@ -302,14 +281,13 @@ function Answers({ r, onProtect, protectHint }: { r: Result; onProtect?: () => v
       </ol>
       {pq.registered && (
         <p className="muted walletcheck__note">
-          Diana can&rsquo;t say whose key it is. If you registered it with QoreX, it&rsquo;s yours; if not, someone else may have
-          registered first.
+          {WHOSE_KEY_NOTE}
         </p>
       )}
       {!r.protected && (
         <div className="walletcheck__fix">
           <p className="walletcheck__note">
-            On QoreChain, whoever registers the second lock first owns it, so add yours before anyone holding your classic key can.
+            {FIX_NOTE}
           </p>
           {onProtect ? (
             <Button variant="quiet" arrow onClick={onProtect}>

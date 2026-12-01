@@ -17,13 +17,14 @@
     "dev": "npm run dev -w apps/web",
     "dev:server": "npm run dev -w apps/server",
     "build": "npm run build -w apps/web",
-    "test": "npm test -w packages/ecc-lab -w apps/server -w apps/web",
+    "test": "npm test -w packages/ecc-lab -w packages/wallet-check -w apps/server -w apps/web",
     "test:contracts": "npm test -w contracts",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test:e2e": "playwright test",
     "cover": "tsx e2e/cover.render.ts",
     "test:live": "playwright test -c e2e-live/playwright.config.ts",
-    "verify:evidence": "tsx apps/server/scripts/verify-evidence.ts"
+    "verify:evidence": "tsx apps/server/scripts/verify-evidence.ts",
+    "check:wallets": "tsx packages/wallet-check/src/cli.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

@@ -64,6 +64,8 @@ Try it: https://qday-live.vercel.app · Video (2:32): https://youtu.be/BOPaZ8oQl
 git clone https://github.com/JoshuaOkumah/qday-live && cd qday-live && npm ci && npm run verify:evidence
 ```
 
+**Use it as a tool.** The wallet check also runs from the terminal or CI, read-only and keyless, with the same verdicts as the web app: `npm run check:wallets -- qor1… qor1…` (or `--file accounts.txt`, `--json`). It exits 1 if any account is at risk, so teams can watch treasury or ops accounts daily: https://github.com/JoshuaOkumah/qday-live/blob/main/docs/ci-wallet-check.md
+
 **What was hard.** Showing a refusal honestly: I made sure the app never says "refused" or "protected" until Diana's real reply arrives, and the raw reply stays on screen. The other surprise was the finding itself: I set out to show the chain blocking a classic-key drain, then found that registration is the one message Diana accepts with the classic key alone, so the real risk is a race to register the second lock. I rebuilt Act 2 around that.
 
 **Honest limits.** Act 1 breaks a 32-bit toy key with a classical shortcut; I didn't break a real key. QoreChain isn't "unbreakable"; it requires ML-DSA-87, which Shor's algorithm doesn't break, and ML-DSA is young. The EVM lane is classic-only behind a hybrid-signed window. Act 2's thief is my own server holding the classic keys, and the control group is one recorded run. Testnet only. My full threat model: https://github.com/JoshuaOkumah/qday-live/blob/main/docs/THREAT_MODEL.md
