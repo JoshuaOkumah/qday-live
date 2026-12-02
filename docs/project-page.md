@@ -36,7 +36,7 @@ I set out to show QoreChain blocking a drain. Instead I found that on QoreChain 
 
 · Hybrid ML-DSA-87 transaction: [F699BE1BF3104956D8F2792A82EAD4E9F4E9F97AC7B7FD5DAEEC760C5B660EDD](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/F699BE1BF3104956D8F2792A82EAD4E9F4E9F97AC7B7FD5DAEEC760C5B660EDD)
 
-· Contract deployed: SurvivorRegistryV2 [0xAC961C0097815F871a3EeA809C4d190e659d5824](https://github.com/JoshuaOkumah/qday-live#on-chain-evidence-at-a-glance), which verifies the survivor's ML-DSA-87 signature on chain (pqcKeyStatus + pqcVerify); first record [0x054a53726925660500257ec8d946cbba3e7a3ff463eb1ab7c0e04667df69a33b](https://github.com/JoshuaOkumah/qday-live#on-chain-evidence-at-a-glance) for hybrid tx [3B465CBFCACAB2A9A425B2A8B050F8A589EC854FD606A6FB0F2B6236BF4ACE08](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/3B465CBFCACAB2A9A425B2A8B050F8A589EC854FD606A6FB0F2B6236BF4ACE08). V1 SurvivorRegistry [0x5052F70e70b69B88906A9C3870c0b5B06E87f29a](https://github.com/JoshuaOkumah/qday-live#on-chain-evidence-at-a-glance) stays as the historical record
+· Contract deployed: SurvivorRegistryV2 [0xAC961C0097815F871a3EeA809C4d190e659d5824](https://github.com/JoshuaOkumah/qday-live#on-chain-evidence-at-a-glance), which verifies the survivor's ML-DSA-87 signature on chain (pqcKeyStatus + pqcVerify); first record [0x054a53726925660500257ec8d946cbba3e7a3ff463eb1ab7c0e04667df69a33b](https://github.com/JoshuaOkumah/qday-live#on-chain-evidence-at-a-glance) for hybrid tx [3B465CBFCACAB2A9A425B2A8B050F8A589EC854FD606A6FB0F2B6236BF4ACE08](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/3B465CBFCACAB2A9A425B2A8B050F8A589EC854FD606A6FB0F2B6236BF4ACE08). V1 SurvivorRegistry [0x5052F70e70b69B88906A9C3870c0b5B06E87f29a](https://github.com/JoshuaOkumah/qday-live#on-chain-evidence-at-a-glance) stays as the historical record.
 
 · Takeover accepted (code 0): [A2E3C34E6B7EC30641985ACE2C629A156019323245E9EB7396B77FF1B2D81E07](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/A2E3C34E6B7EC30641985ACE2C629A156019323245E9EB7396B77FF1B2D81E07)
 
@@ -60,7 +60,7 @@ Try it: https://qday-live.vercel.app · Video (2:32): https://youtu.be/BOPaZ8oQl
 
 **Network features used.** Hybrid native signatures (secp256k1 + ML-DSA-87) via QoreX; PQC key registration (`MsgRegisterPQCKeyV2`) and the `pqc` module's CheckTx refusals (codes 8, 20 and 234), shown verbatim; PQC account and EVM-window queries on Diana's REST API (also behind the "is my wallet protected?" check); the EVM authorisation window (hybrid-signed `MsgOpenEVMWindow`, opened only right before a record); Solidity contracts on Diana's EVM (chain id 9800); and the PQC precompiles pqcKeyStatus (0x0A02) and pqcVerify (0x0A01), called from SurvivorRegistryV2.
 
-**Check my evidence yourself.** No wallet, keys or sign-up: a read-only script re-checks every hash above against Diana's public REST API and EVM RPC, including a control that flips one byte of the hybrid signature and must be rejected:
+**Check my evidence yourself.** No wallet, keys or sign-up: a read-only script re-checks every hash above against Diana's public REST API and EVM RPC, including controls that flip one byte of real ML-DSA-87 signatures (the Act 3 transaction's and my V2 survivor record's) and must be rejected:
 
 ```
 git clone https://github.com/JoshuaOkumah/qday-live && cd qday-live && npm ci && npm run verify:evidence

@@ -22,7 +22,7 @@ I built Q-Day Live: the idea, the design and the decisions are mine. I used AI a
 
 I used Claude Code to write these, each to my spec and after my review:
 
-- **Code:** the tiny-curve ECDSA and key recovery (`packages/ecc-lab`), the Express server, the React screens and components, `SurvivorRegistry.sol`, the share card, and the Act 2 control-group script.
+- **Code:** the tiny-curve ECDSA and key recovery (`packages/ecc-lab`), the Express server, the React screens and components, `SurvivorRegistry.sol` and `SurvivorRegistryV2.sol` (which verifies the survivor's ML-DSA-87 signature on chain), the share card, the Act 2 control-group script, the `check:wallets` CLI and the `verify:evidence` checker.
 - **Tests:** unit tests, Hardhat contract tests, Playwright + axe end-to-end tests on laptop and phone sizes, and the daily live check.
 - **Docs:** drafts of the README, [`docs/onchain-evidence.md`](docs/onchain-evidence.md), the video script ([`docs/video-script.md`](docs/video-script.md)) and this page, which I edited and approved.
 
