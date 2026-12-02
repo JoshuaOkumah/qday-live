@@ -12,7 +12,7 @@ test("demo video: thumbnail first, the youtube-nocookie player only after play",
   });
   await page.goto("/");
 
-  const play = page.getByRole("button", { name: /play the demo video, 2:32/ });
+  const play = page.getByRole("button", { name: /play the demo video, 2:40/ });
   await play.scrollIntoViewIfNeeded();
   await expect(play).toBeVisible();
   await expect(page.locator(".video img")).toHaveAttribute("src", "/demo-video.jpg");
@@ -24,12 +24,12 @@ test("demo video: thumbnail first, the youtube-nocookie player only after play",
 
   await play.press("Enter");
   const frame = page.locator(".video iframe");
-  await expect(frame).toHaveAttribute("src", "https://www.youtube-nocookie.com/embed/BOPaZ8oQlkQ?autoplay=1&rel=0");
-  await expect(frame).toHaveAttribute("title", "Q-Day Live demo video (2:32)");
+  await expect(frame).toHaveAttribute("src", "https://www.youtube-nocookie.com/embed/tggwMlziRWY?autoplay=1&rel=0");
+  await expect(frame).toHaveAttribute("title", "Q-Day Live demo video (2:40)");
   await expect(frame).toBeFocused();
   await expect.poll(() => youtube.length).toBeGreaterThan(0);
 
   // The footer links to the video too (the placeholder is gone).
-  await expect(page.getByRole("link", { name: "demo video (2:32)" })).toHaveAttribute("href", "https://youtu.be/BOPaZ8oQlkQ");
+  await expect(page.getByRole("link", { name: "demo video (2:40)" })).toHaveAttribute("href", "https://youtu.be/tggwMlziRWY");
   await expect(page.getByText("coming soon")).toHaveCount(0);
 });

@@ -11,7 +11,7 @@ I built Q-Day Live: the idea, the design and the decisions are mine. I used AI a
 - **Testing by hand:** I ran every act on a laptop and on a phone, including Act 3 inside the QoreX in-app browser. The first real QoreX run, `F699BE1B…`, is mine.
 - **Chain setup:** I created the Act 2 demo account, funded accounts from the Diana faucet, registered ML-DSA-87 keys, and set the server secrets on Render. Keys and recovery codes were never printed in the terminal or pasted into a chat.
 - **Spending:** I approved every step that spent test QOR before it ran (contract deploy, EVM windows, the control-group funding and takeover).
-- **Video:** I directed and reviewed the demo video (https://youtu.be/BOPaZ8oQlkQ); Claude built it in Remotion, with an open-source narration voice (Kokoro).
+- **Video:** I directed and reviewed the demo video (https://youtu.be/tggwMlziRWY); Claude built it in Remotion, with an open-source narration voice (Kokoro).
 
 ## How I used AI
 

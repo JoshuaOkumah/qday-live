@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 
-export const VIDEO_ID = "BOPaZ8oQlkQ";
+export const VIDEO_ID = "tggwMlziRWY";
 export const VIDEO_URL = `https://youtu.be/${VIDEO_ID}`;
-export const VIDEO_LENGTH = "2:32";
+export const VIDEO_LENGTH = "2:40";
 
 /**
  * Click-to-load demo video: a self-hosted thumbnail and a play button. YouTube

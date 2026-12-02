@@ -10,9 +10,9 @@ Q-Day Live doesn't just describe the takeover risk: Diana accepted a real takeov
 
 **Live: [https://qday-live.vercel.app](https://qday-live.vercel.app)** · about 2 minutes · Acts 1 and 2 need no wallet
 
-**Demo video (2:32): [https://youtu.be/BOPaZ8oQlkQ](https://youtu.be/BOPaZ8oQlkQ)**
+**Demo video (2:40): [https://youtu.be/tggwMlziRWY](https://youtu.be/tggwMlziRWY)**
 
-<a href="https://youtu.be/BOPaZ8oQlkQ"><img src="https://i.ytimg.com/vi/BOPaZ8oQlkQ/maxresdefault.jpg" alt="Watch the Q-Day Live demo video on YouTube (2:32)" width="640"></a>
+<a href="https://youtu.be/tggwMlziRWY"><img src="https://i.ytimg.com/vi/tggwMlziRWY/hqdefault.jpg" alt="Watch the Q-Day Live demo video on YouTube (2:40)" width="640"></a>
 
 QoreChain "Build Before Q-Day" hackathon · **Quantum Pass** track · built by Joshua Okumah, a student at **FUTO** (Federal University of Technology, Owerri)
 
