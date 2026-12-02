@@ -114,3 +114,31 @@ A visitor (Joshua) ran Act 3 on https://qday-live.vercel.app with QoreX on testn
 | `inspectTransaction` | code 0 · tier `pqc` · ML-DSA-87 layer present and verified (sign-bytes v2) |
 | EVM window opened by the server just before recording | [`A560A3A82A9549250E7E86D4D14848AD36B5684E303E7CD20E11D0BD02071DF3`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/A560A3A82A9549250E7E86D4D14848AD36B5684E303E7CD20E11D0BD02071DF3) (hybrid, tier `pqc`) |
 | SurvivorRegistry record | EVM tx `0x5e305a5fcbf6a65785db2a01f89b0f035a22d908304b0836000444a2129af8b5` (success, block 10858961); `getSurvivor` returns the visitor; `count()` = 3 (2 pipeline tests + this run) |
+
+## SurvivorRegistryV2 (Act 3): the contract verifies the survivor's signature
+
+V2 records a survivor only when the account's own ML-DSA-87 key signed the record. The contract reads the account's registered key from the `pqcKeyStatus` precompile (`0x…0a02`, must be ML-DSA-87), rebuilds the signed bytes itself in QoreSign's message-signing-v1 format (`"qorechain-msg-v1|qorechain-diana|"` + `QDAYLIVE-SURVIVOR-V2|evm-chain:9800|contract:…|account:…|nonce:…|native-tx:…`), and requires the `pqcVerify` precompile (`0x…0a01`) to return true. No owner or verifier role; anyone may relay. V1 above is unchanged.
+
+| | |
+|---|---|
+| contract (Diana EVM, chain id 9800) | `0xAC961C0097815F871a3EeA809C4d190e659d5824` (code equals the repo's compiled artifact) |
+| deploy tx (EVM) | `0xe383ed0ca7556f91aeb0eb18b85e53ea565b10388646030735f410026176e0d4` (status 1, block 11107972, 1,119,117 gas), [Ignition record](../contracts/ignition/deployments/survivor-registry-v2-diana) |
+| EVM window for the deploy (hybrid-signed `MsgOpenEVMWindow`) | [`A7B638452192235B0C5EED53EB34604A727A6B7C150B8745B61CDAEBAD220EBC`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/A7B638452192235B0C5EED53EB34604A727A6B7C150B8745B61CDAEBAD220EBC) |
+| deployer = relayer | `qor1weadd6hmg9ckkjqrrd5ccva5lvszh35qcj9ech` / `0x767Ad6EaFB41716b48031b698C33b4Fb202Bc680` (pays gas only; no role in the contract) |
+
+Before the deploy, the contract was run against Diana's real precompiles at zero cost (`contracts/scripts/v2-live-probe.ts`, eth_call contract creation, no state overrides): its bytes equal QoreSign's `messagePqSignBytes`; a real ML-DSA-87 signature records; one flipped byte, another account's key and an unregistered account revert (`InvalidSignature`, `InvalidSignature`, `KeyNotRegistered`).
+
+### First real V2 run (1 Dec 2026, live site, QoreX from the Play Store)
+
+| | |
+|---|---|
+| visitor | `qor1kyak37z3h37cyykll34a28hnr59p0eqcjmpuj3` / `0xB13B68f851Bc7d8212dFfC6bd51eF31D0A17E418` |
+| hybrid tx (QoreX `signAndBroadcast`) | [`3B465CBFCACAB2A9A425B2A8B050F8A589EC854FD606A6FB0F2B6236BF4ACE08`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/3B465CBFCACAB2A9A425B2A8B050F8A589EC854FD606A6FB0F2B6236BF4ACE08), block 11108287, `MsgSend` 1 uqor to self, memo `QDAYLIVE v1 d90e425dd7219cba`; `inspectTransaction`: code 0 · tier `pqc` · ML-DSA-87 present and verified (sign-bytes v2) |
+| V1 record (server-written) | EVM tx `0x1192775f73f9f1da7a785cad72295ce6b359e105db62f54bc835f2656a0818fa` |
+| **V2 record** (signed by the visitor in QoreX with `signArbitrary`, relayed) | EVM tx `0x054a53726925660500257ec8d946cbba3e7a3ff463eb1ab7c0e04667df69a33b`, status 1, block 11108312, to V2 |
+| the contract's event | `SurvivorVerified(account 0xB13B68f851Bc7d8212dFfC6bd51eF31D0A17E418, nativeTxHash 0x3b465cbf…ace08, nonce 0, index 1, pqPubkeyHash 0x55e2482b3c1d3a73503e317cc78820c598121132196ea9ca7d5991bb077248a9)`; the key hash equals keccak256 of the key `pqcKeyStatus` returns for the visitor |
+
+Machine record: [`docs/evidence/act3-v2-qorex-run.json`](evidence/act3-v2-qorex-run.json). `npm run verify:evidence` re-checks all of it (checks 7 and 8) and re-runs the visitor's real recorded signature through `pqcVerify`: true, and false with one byte flipped.
+
+Test QOR spent for V2 (from the relayer): 0.1 QOR window fee + about 0.126 QOR deploy gas + about 0.041 QOR record gas (367,445 gas at 112.5 gwei); the V1 record for the same run is the normal V1 cost.
+

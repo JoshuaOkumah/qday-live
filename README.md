@@ -26,6 +26,10 @@ Diana testnet (`qorechain-diana`, EVM chain id 9800). Native transactions and ac
 | **SurvivorRegistry** on Diana EVM (chain id 9800) | `0x5052F70e70b69B88906A9C3870c0b5B06E87f29a` (RPC: `eth_getCode`, below) |
 | SurvivorRegistry deploy tx (EVM, block 10857956) | `0x8c9865dfed401fafab6abb7b3562060dac7f949bcb10fd33da48b3d65d990fc5` (RPC: receipt, below) |
 | Survivor record for the Act 3 tx (EVM, block 10858961) | `0x5e305a5fcbf6a65785db2a01f89b0f035a22d908304b0836000444a2129af8b5` (RPC: receipt, below) |
+| **SurvivorRegistryV2** on Diana EVM: verifies the survivor's own ML-DSA-87 signature on chain (pqcKeyStatus 0x0A02 + pqcVerify 0x0A01), block 11107972 | `0xAC961C0097815F871a3EeA809C4d190e659d5824` (RPC: `eth_getCode`, below) |
+| SurvivorRegistryV2 deploy tx (EVM) | `0xe383ed0ca7556f91aeb0eb18b85e53ea565b10388646030735f410026176e0d4` (RPC: receipt, below) |
+| **Act 3 · V2 run:** hybrid self-transfer in QoreX, block 11108287 | [`3B465CBFCACAB2A9A425B2A8B050F8A589EC854FD606A6FB0F2B6236BF4ACE08`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/3B465CBFCACAB2A9A425B2A8B050F8A589EC854FD606A6FB0F2B6236BF4ACE08) |
+| **Act 3 · V2 record**, verified by the contract: the survivor signed it in QoreX with their ML-DSA-87 key, block 11108312 | `0x054a53726925660500257ec8d946cbba3e7a3ff463eb1ab7c0e04667df69a33b` (RPC: receipt, below) |
 | **Act 2 · takeover accepted** on an account with no PQC key (recorded control run, code 0), block 10947277 | [`A2E3C34E6B7EC30641985ACE2C629A156019323245E9EB7396B77FF1B2D81E07`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/A2E3C34E6B7EC30641985ACE2C629A156019323245E9EB7396B77FF1B2D81E07) |
 | **Act 2 · key swap refused** on a keyed account (code 234, codespace `pqc`; refused before any block, so there is no chain record) | [`AE88CD062CD174B635DFB42C1EAEE5D916763CF3368E749A4465C090A7A179EE`](docs/evidence/act2-swap-refused-run.json) (saved reply) |
 
@@ -38,24 +42,30 @@ curl -s -X POST https://evm-testnet.qore.host -H 'content-type: application/json
 curl -s -X POST https://evm-testnet.qore.host -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"eth_getTransactionReceipt","params":["0x8c9865dfed401fafab6abb7b3562060dac7f949bcb10fd33da48b3d65d990fc5"]}'
 # survivor record receipt: status 0x1, to 0x5052…
 curl -s -X POST https://evm-testnet.qore.host -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"eth_getTransactionReceipt","params":["0x5e305a5fcbf6a65785db2a01f89b0f035a22d908304b0836000444a2129af8b5"]}'
+# V2 has code
+curl -s -X POST https://evm-testnet.qore.host -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"eth_getCode","params":["0xAC961C0097815F871a3EeA809C4d190e659d5824","latest"]}'
+# V2 deploy receipt: status 0x1, contractAddress 0xac961c00…
+curl -s -X POST https://evm-testnet.qore.host -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"eth_getTransactionReceipt","params":["0xe383ed0ca7556f91aeb0eb18b85e53ea565b10388646030735f410026176e0d4"]}'
+# V2 record receipt: status 0x1, a SurvivorVerified log naming 0xb13b68f8… (qor1kyak37…)
+curl -s -X POST https://evm-testnet.qore.host -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"eth_getTransactionReceipt","params":["0x054a53726925660500257ec8d946cbba3e7a3ff463eb1ab7c0e04667df69a33b"]}'
 ```
 
 Every live Act 2 run sends a new transaction, so every refusal has its own hash. The proof table below and the app's recorded fallback use an earlier run, [`C7B6539C4FDDF71C35F1D853402F8C94AB66F2F7689D041EC11AD4A044E9F861`](docs/evidence/act2-takeover-refused-run.json) (29 Nov, 04:26 UTC); the screenshot is a later live run, `AE88CD06…` (29 Nov, 15:11 UTC). Both are real, with the same code 234 refusal, and both are in [docs/onchain-evidence.md](docs/onchain-evidence.md).
 
 ### Check our evidence yourself
 
-No wallet, no keys, no `.env`: the checker only reads Diana's public REST API and EVM RPC, and takes every expected value from [`docs/evidence/`](docs/evidence) and the Hardhat Ignition record. It exits 0 only if every check passes, and includes a control that flips one byte of the Act 3 ML-DSA-87 signature in memory and must be rejected.
+No wallet, no keys, no `.env`: the checker only reads Diana's public REST API and EVM RPC, and takes every expected value from [`docs/evidence/`](docs/evidence) and the Hardhat Ignition record. It exits 0 only if every check passes, and includes controls that flip one byte of a real ML-DSA-87 signature in memory (the Act 3 hybrid tx's, and the survivor's V2 record signature) and require it to be rejected.
 
 ```sh
 git clone https://github.com/JoshuaOkumah/qday-live && cd qday-live && npm ci && npm run verify:evidence
 ```
 
-Real output, run on 2026-12-01 (11:29 UTC):
+Real output, run on 2026-12-01 (21:06 UTC):
 
 ```
 Q-Day Live · evidence check (read-only)
 network: qorechain-diana · REST https://api-testnet.qore.host · EVM https://evm-testnet.qore.host (chain id 9800)
-expected values: docs/evidence/*.json and contracts/ignition/deployments/chain-9800
+expected values: docs/evidence/*.json and contracts/ignition/deployments/{chain-9800,survivor-registry-v2-diana}
 
 PASS     1   Act 3 hybrid tx F699BE1B…0EDD (QoreSign inspectTransaction)
              ✓ code 0
@@ -99,7 +109,28 @@ PASS     6   demo account qor1zd093y0y6lglcv05pvrfxcvjp7zc58xzl9yf0s
 PASS     control control: one byte of the Act 3 ML-DSA-87 signature flipped in memory
              control: tampered signature rejected ✓ (invalid_signature)
 
-ALL CHECKS PASSED · 8/8 · checked 2026-12-01T11:29:13.614Z
+SurvivorRegistryV2 (the contract verifies the survivor's own ML-DSA-87 signature)
+
+PASS     7   SurvivorRegistryV2 0xAC961C0097815F871a3EeA809C4d190e659d5824
+             ✓ contract code exists (4777 bytes)
+             ✓ code equals the compiled artifact in the repo
+             ✓ wired to Diana's PQC precompiles 0x…0a01 / 0x…0a02
+             ✓ deploy tx 0xe383ed…e0d4 succeeded in block 11107972
+PASS     8   V2 record 0x054a53…a33b for qor1kyak37z3h37cyykll34a28hnr59p0eqcjmpuj3
+             ✓ receipt: success in block 11108312, sent to V2
+             ✓ the contract's SurvivorVerified event names 0xB13B68f851Bc7d8212dFfC6bd51eF31D0A17E418 (= qor1kyak37z3h37cyykll34a28hnr59p0eqcjmpuj3)
+             ✓ event: native tx 3B465CBF…CE08, nonce 0, survivor no. 1
+             ✓ the contract's stored record matches
+             ✓ the key that verified is the account's registered ML-DSA-87 key (pqcKeyStatus, live)
+             ✓ native tx 3B465CBF…CE08: code 0, block 11108287, tier pqc, ML-DSA-87 verified (QoreSign)
+
+PASS     control control: one byte of the recorded V2 ML-DSA-87 signature flipped in memory
+             ✓ pqcVerify (0x…0a01) accepts the real recorded signature over the contract's own bytes (4627 B signature)
+             ✓ pqcVerify rejects it with one byte flipped
+             ✓ recordSurvivor simulated with the tampered signature: reverts AlreadyRecorded (the contract refuses a recorded tx before it checks the signature)
+             control: tampered signature rejected ✓
+
+ALL CHECKS PASSED · 11/11 · checked 2026-12-01T21:06:18.146Z
 ```
 
 It also runs daily in the [Live check](.github/workflows/live-check.yml) workflow.
@@ -117,14 +148,14 @@ Most crypto wallets are protected by one lock: an elliptic-curve signature. A la
 ```mermaid
 flowchart LR
   A["<b>1 · break</b><br/>in your browser<br/>tiny curve, real ECDSA<br/>key recovered, toy wallet drained"] --> B["<b>2 · try</b><br/>Diana testnet<br/>thief has the classic key<br/>no second lock: thief adds theirs<br/>second lock: swap refused"]
-  B --> C["<b>3 · protect</b><br/>your QoreX wallet<br/>hybrid-signed 1 uqor to yourself<br/>6 checks on chain, then recorded"]
+  B --> C["<b>3 · protect</b><br/>your QoreX wallet<br/>hybrid-signed 1 uqor to yourself<br/>6 checks, then you sign your record<br/>the contract verifies it on chain"]
 ```
 
 | Act | What happens | What is real |
 |---|---|---|
 | **1 · break** | A wallet is created on a deliberately tiny textbook curve (32-bit prime order). The attacker recovers the private key from the public address with baby-step giant-step, then signs forged transfers; the simulated ledger verifies each ECDSA signature, accepts them, and the balance drains to 0 (a tampered signature is refused as a control). | Real ECDSA maths and a real key-recovery search, all local. The ledger is a labelled simulation. The screen always says: *a laptop can only do this because the key is tiny; at real size it needs Shor's algorithm.* |
 | **2 · try** | On QoreChain a transfer needs a post-quantum signature too, so the classic key alone can't move funds (Diana refuses it). The real threat is a **takeover**: whoever holds the classic key registers their own ML-DSA-87 key first. Two vaults, same thief (the server, holding both classic keys). Right: an account with a registered ML-DSA-87 key; the thief tries to swap in their own key with the classic signature only, then tries a transfer. Left (control group): an account that never registered a key. | Right, live: Diana's reply verbatim, `code 234 · pqc · "…register and migrate need its hybrid signature"` for the key swap, and `code 20 · pqc · "hybrid PQC signature required"` for the transfer (in the details). Left: one real recorded run (29 Nov), every reply verbatim: transfer refused (code 8), the thief's key registration accepted (code 0), the owner's send and re-registration refused (codes 20 and 234). Without a second lock, the thief adds theirs; with one, they can't. |
-| **3 · protect** | You connect QoreX and approve one `MsgSend` of 1 uqor to yourself. QoreX adds the ML-DSA-87 signature. The server reads the tx back with QoreSign's `inspectTransaction` and shows "protected" only if all six checks pass, then records you in `SurvivorRegistry` on Diana's EVM. | Your real hybrid transaction and a real contract record. "Recorded" appears only after the EVM receipt. |
+| **3 · protect** | You connect QoreX and approve one `MsgSend` of 1 uqor to yourself. QoreX adds the ML-DSA-87 signature. The server reads the tx back with QoreSign's `inspectTransaction` and shows "protected" only if all six checks pass. Then you **sign your survivor record** in QoreX with your ML-DSA-87 key, and **`SurvivorRegistryV2` verifies that signature itself, on chain**: it reads your registered key from the `pqcKeyStatus` precompile (0x0A02), rebuilds the signed bytes itself (tag, chain id, contract, your account, your nonce, the tx hash) and requires `pqcVerify` (0x0A01) to return true. The server only relays and pays gas; no owner or verifier role can write a V2 record. | Your real hybrid transaction and a real contract-verified record. "Verified on chain by the contract" appears only from the contract's own event in a successful receipt. V1's server-written record (`SurvivorRegistry`) still runs alongside as the historical record. |
 
 The six Act 3 checks: in a block with code 0 · ML-DSA-87 layer present · verified against your registered key · security tier `pqc` · memo carries this visit's nonce · exactly 1 uqor from you to you.
 
@@ -153,8 +184,8 @@ Every hash, address and verbatim response, with how each was produced: **[docs/o
 |---|---|
 | Scaffolded with **create-qorechain-dapp** | `apps/web` from the `fullstack-web` template, `contracts` from the `hardhat` template (0.14.0); [folders, commit and command](#scaffolded-with-create-qorechain-dapp) |
 | **Connect QoreX** | Act 3: `@qorechain/qorex-types` (`getKey`, `qorexSignAndBroadcast`), [`apps/web/src/lib/wallet.ts`](apps/web/src/lib/wallet.ts) |
-| **Deploy on testnet** | `SurvivorRegistry` on Diana, deployed with Hardhat Ignition after a hybrid-signed EVM window ([deployment record](contracts/ignition/deployments/chain-9800)) |
-| **Hybrid-signed transaction** | `F699BE1B…` above (QoreX), plus every EVM window the server opens |
+| **Deploy on testnet** | `SurvivorRegistryV2` (contract-verified, [deployment record](contracts/ignition/deployments/survivor-registry-v2-diana)) and V1 `SurvivorRegistry` ([deployment record](contracts/ignition/deployments/chain-9800)) on Diana, each deployed with Hardhat Ignition after a hybrid-signed EVM window |
+| **Hybrid-signed transaction** | `F699BE1B…` and `3B465CBF…` above (QoreX), plus every EVM window the server opens; and an ML-DSA-87 message signature from QoreX verified on chain by V2 |
 
 ### Scaffolded with create-qorechain-dapp
 
@@ -214,7 +245,7 @@ Needs Node 20.11+.
 
 ```sh
 npm install
-npm test                 # ecc-lab (25) + wallet-check CLI (9) + server (53) + survivor-card (14) unit tests
+npm test                 # ecc-lab (25) + wallet-check CLI (9) + server (63) + survivor-card (14) unit tests
 npm run check:wallets -- qor1…   # read-only wallet check from the terminal (exit 1 if any account is at risk)
 npm run verify:evidence  # read-only re-check of the on-chain evidence on Diana (no keys needed)
 npm run test:contracts   # SurvivorRegistry V1 + V2 (Hardhat, mock precompiles) and V2 read-only against Diana's real precompiles
@@ -239,7 +270,9 @@ Hosting: web on Vercel, API on Render's free plan (it sleeps when idle; the app 
 
 - **Act 1 is a local simulation on a toy curve.** It breaks a 32-bit key with a classical shortcut. I did not break a real key, and nobody can do that classically at real size.
 - **QoreChain is not "unbreakable".** It requires a NIST post-quantum signature (ML-DSA-87, FIPS 204) that Shor's algorithm does not break. ML-DSA is young: well studied, but with far less time in the field than elliptic curves.
-- **The EVM lane is classic-only.** QoreChain gates every EVM transaction behind a hybrid-signed authorisation window, but the EVM transaction itself carries a secp256k1 signature. The survivor record lives there, so it is a public pointer to your proof; the proof is your native hybrid transaction.
+- **The EVM lane is classic-only.** QoreChain gates every EVM transaction behind a hybrid-signed authorisation window, but the EVM transaction itself carries a secp256k1 signature. The V2 record's *transaction* is sent by my relayer under that rule; what makes it trustworthy is the survivor's ML-DSA-87 signature inside it, which the contract verifies through the PQC precompiles.
+- **What I trust my server for, and what I no longer do.** V1 records (`SurvivorRegistry`) are written by my server's verifier key, so they are only as honest as my server. V2 records can't be written without the survivor's own ML-DSA-87 signature: my server relays and pays gas, nothing more. V1 stays as the historical record, and its first-run evidence (`F699BE1B…`) is unchanged.
+- **V2 checks a signature, not the native lane.** The contract verifies that the account's registered ML-DSA-87 key signed "I survived with native tx X". It doesn't read the native tx itself; my server's six checks and `verify:evidence` do that, against Diana's REST API.
 - **Act 2's thief is my server.** It holds the demo account's classic key to simulate "the classic key has been broken". The refusals are Diana's. The thief's ML-DSA-87 key for the swap attempt comes from a recovery code kept in the server's env, so the demo account would stay recoverable if Diana ever accepted it.
 - **Act 2's left vault is one recorded run** (29 Nov 2026), not live: the takeover permanently burns the account it runs on. Every reply in it is Diana's, verbatim, and the takeover tx is on chain. The script that made it is in the repo.
 - **A registered key isn't proof it's yours.** The wallet check can tell that a post-quantum key is registered, not who registered it; Act 2's control group shows why that matters. Register yours (QoreX does it once) before anyone else can.
